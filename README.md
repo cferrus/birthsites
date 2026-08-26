@@ -2,20 +2,30 @@
 
 Milky Way star formation history and birth-position sampling. Pass a birth time, get SFRs or Galactic coordinates back — scalar or array, same length out.
 
-Built on the spatially resolved star formation history of Boissier & Prantzos (1999) as tabulated by Nelemans et al. (2004): a star formation rate surface density on a grid of Galactocentric radius and time, plus the bulge/disc split. `mwbirth` turns that table into two things — deterministic lookups, and a sampler that draws where in the Galaxy a system born at time `T` actually sits.
+Built on the spatially resolved star formation history of Boissier & Prantzos (1999) as tabulated by Nelemans et al. (2004): a star formation rate surface density on a grid of Galactocentric radius and time, plus the bulge/disc split. `birthsites` turns that table into two things — deterministic lookups, and a sampler that draws where in the Galaxy a system born at time `T` actually sits.
 
 ---
 
 ## Install
 
+Not yet on PyPI. Install from the repository:
+
 ```shell
-pip install mwbirth
+pip install git+https://github.com/cferrus/birthsites.git
 ```
 
 Requires `numpy` and `scipy`. Plotting is optional:
 
 ```shell
-pip install mwbirth[plotting]
+pip install "birthsites[plotting] @ git+https://github.com/cferrus/birthsites.git"
+```
+
+For development, clone and install editable:
+
+```shell
+git clone https://github.com/cferrus/birthsites.git
+cd birthsites
+pip install -e ".[dev]"
 ```
 
 ---
@@ -24,7 +34,7 @@ pip install mwbirth[plotting]
 
 ```python
 import numpy as np
-from mwbirth import PositionSampler
+from birthsites import PositionSampler
 
 sampler = PositionSampler(seed=42)
 
@@ -77,7 +87,7 @@ There is no disc star formation at `T = 0`; the first row of the table is zero. 
 ### SFH lookups — `SFHBase`
 
 ```python
-from mwbirth import SFHBase
+from birthsites import SFHBase
 
 sfh = SFHBase()
 
@@ -93,7 +103,7 @@ sfh.disc_norm(T)            # azimuthally integrated disc normalisation
 ### Position sampling — `PositionSampler`
 
 ```python
-from mwbirth import PositionSampler
+from birthsites import PositionSampler
 
 sampler = PositionSampler(hz=0.2, bulge_sigma=0.5, seed=42)
 
@@ -116,7 +126,7 @@ The Sun sits at `(0, 8.5, -0.03)` kpc by default; both are keyword arguments.
 ### Plots — `SFHPlotter`
 
 ```python
-from mwbirth import SFHPlotter
+from birthsites import SFHPlotter
 
 plotter = SFHPlotter(sampler)
 
@@ -176,12 +186,18 @@ All randomness goes through `self.rng`; there is no module-level state and no us
 
 ## Citation
 
-If you use this package, please cite the underlying model:
+If you use this package, please cite it together with the papers the model comes from. `CITATION.cff` in this repository carries the machine-readable version, which GitHub's *Cite this repository* button will render for you.
 
 - Boissier, S. & Prantzos, N. (1999), *MNRAS* **307**, 857 — the chemical and spectrophotometric evolution model the SFH is drawn from.
 - Nelemans, G., Yungelson, L. R. & Portegies Zwart, S. F. (2004), *MNRAS* **349**, 181 — the tabulated SFH and Galactic distribution as implemented here.
 
-The tables in `mwbirth.data` are reproduced from these works; `mwbirth` contributes the interface, the sampler, and the diagnostics.
+The tables in `birthsites.data` are reproduced from those works; this package adds the Python interface, the sampler, and the diagnostics.
+
+---
+
+## Authors
+
+Gijs Nelemans and C. Melize Ferrus.
 
 ---
 

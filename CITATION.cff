@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+title: birthsites
+message: >-
+  If you use this software, please cite both the software and the
+  underlying Galactic model papers listed in references.
+type: software
+authors:
+  - family-names: Ferrus
+    given-names: C. Melize
+license: MIT
+references:
+  - type: article
+    authors:
+      - family-names: Nelemans
+        given-names: Gijs
+      - family-names: Yungelson
+        given-names: Lev R.
+      - family-names: Portegies Zwart
+        given-names: Simon F.
+    title: "Short-period AM CVn systems as optical, X-ray and gravitational-wave sources"
+    journal: "Monthly Notices of the Royal Astronomical Society"
+    volume: 349
+    start: 181
+    year: 2004
+  - type: article
+    authors:
+      - family-names: Boissier
+        given-names: Samuel
+      - family-names: Prantzos
+        given-names: Nikos
+    title: "Chemo-spectrophotometric evolution of spiral galaxies"
+    journal: "Monthly Notices of the Royal Astronomical Society"
+    volume: 307
+    start: 857
+    year: 1999

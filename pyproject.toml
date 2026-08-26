@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "birthsites"
+version = "0.1.0"
+description = "Milky Way star formation history and birth-position sampling, after the Galactic model of Nelemans et al. (2004)."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [
+    { name = "Gijs Nelemans" },
+    { name = "C. Melize Ferrus" },
+]
+keywords = [
+    "astronomy", "astrophysics", "milky-way", "star-formation",
+    "galactic-dynamics", "population-synthesis", "sampling",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+dependencies = [
+    "numpy>=1.20",
+    "scipy>=1.7",
+]
+
+[project.optional-dependencies]
+plotting = ["matplotlib>=3.5"]
+dev = [
+    "birthsites[plotting]",
+    "pytest>=7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/<your-username>/birthsites"
+Issues = "https://github.com/<your-username>/birthsites/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/birthsites"]

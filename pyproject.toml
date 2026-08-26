@@ -38,8 +38,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/<your-username>/birthsites"
-Issues = "https://github.com/<your-username>/birthsites/issues"
+Homepage = "https://github.com/cferrus/birthsites"
+Issues = "https://github.com/cferrus/birthsites/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/birthsites"]

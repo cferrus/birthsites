@@ -1,0 +1,18 @@
+# Reference copy of the routine as originally received; kept locally, not published.
+original_format.py
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Packaging / build artefacts
+build/
+dist/
+*.egg-info/
+
+# Environments
+.venv/
+venv/

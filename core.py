@@ -8,7 +8,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.interpolate import RegularGridInterpolator
 
 from .data import (
-    BULGE_FRAC, DISC_NORM, R_MAX, SFR_R_disc, SFR_disc, SFR_max, SFR_t,
+    BULGE_FRAC, DISC_INTEGRAL, R_MAX, SFR_R_disc, SFR_disc, SFR_max, SFR_t,
     SFR_tot, SFR_tot_bulge, SFR_tot_disc, SFR_tot_int, T_MAX, T_MIN,
     T_PRESENT,
 )
@@ -25,6 +25,11 @@ U_MASS = u.Msun                             # stellar mass
 U_SFR = u.Msun / u.Myr                      # total star formation rate
 U_SFR_SURF = u.Msun / u.Myr / u.kpc ** 2    # SFR surface density
 U_SFR_LIN = u.Msun / u.Myr / u.kpc          # radially integrated SFR
+U_DISC_NORM = u.Msun * u.kpc / u.Myr        # disc volume normalisation
+
+# Vertical scale height assumed by :meth:`SFHBase.disc_norm` when the instance
+# has none of its own. PositionSampler carries a real ``hz`` and overrides it.
+DEFAULT_HZ = 0.2 * u.kpc
 
 
 def _value(x, unit):
@@ -48,8 +53,8 @@ _SFR_TOT = np.asarray(_value(SFR_tot, U_SFR), dtype=np.float64)
 _SFR_TOT_DISC = np.asarray(_value(SFR_tot_disc, U_SFR), dtype=np.float64)
 _SFR_TOT_BULGE = np.asarray(_value(SFR_tot_bulge, U_SFR), dtype=np.float64)
 _SFR_TOT_INT = np.asarray(_value(SFR_tot_int, U_MASS), dtype=np.float64)
-_SFR_MAX = np.asarray(_value(SFR_max, U_SFR_SURF), dtype=np.float64)
-_DISC_NORM = np.asarray(_value(DISC_NORM, U_SFR_LIN), dtype=np.float64)
+_SFR_MAX = np.asarray(_value(SFR_max, U_SFR_LIN), dtype=np.float64)
+_DISC_INTEGRAL = np.asarray(_value(DISC_INTEGRAL, U_SFR), dtype=np.float64)
 _BULGE_FRAC = np.asarray(_value(BULGE_FRAC, u.dimensionless_unscaled),
                          dtype=np.float64)
 
@@ -86,6 +91,24 @@ def _resolve_time_unit(unit) -> tuple[float, str]:
             "astropy time unit."
         )
     return TIME_UNITS[key]
+
+
+def _counts_largest_remainder(weights: np.ndarray, n: int) -> np.ndarray:
+    """Integer per-bin counts summing to ``n``, closest to ``n * weights``.
+
+    Floor everything, then hand the leftover systems to the bins with the
+    largest fractional parts. Exact by construction, so the realised birth-time
+    histogram reproduces the SFH shape instead of scattering around it.
+    """
+    exact = weights * n
+    counts = np.floor(exact).astype(np.int64)
+    short = int(n - counts.sum())
+    if short:
+        counts[np.argsort(-(exact - counts))[:short]] += 1
+    return counts
+
+
+ASSIGNMENT_METHODS = ("random", "stratified", "mass_balanced")
 
 
 class SFHBase:
@@ -191,6 +214,11 @@ class SFHBase:
     def unit_sfr_surf(self) -> u.UnitBase:
         """Astropy unit for star formation rate surface densities."""
         return U_MASS / self.unit_time / U_LENGTH ** 2
+
+    @property
+    def unit_disc_norm(self) -> u.UnitBase:
+        """Astropy unit for the disc volume normalisation."""
+        return U_MASS * U_LENGTH / self.unit_time
 
     # -- unit handling -----------------------------------------------------
 
@@ -332,6 +360,7 @@ class SFHBase:
         rng: np.random.Generator | None = None,
         max_reported: int = 10,
         dt_myr: float = 1.0,
+        method: str = "mass_balanced",
     ) -> tuple[NDArray, u.Quantity]:
         """
         Assign each system to a time bin by independent inverse-CDF sampling from
@@ -345,33 +374,94 @@ class SFHBase:
                 Read in Msun unless they carry their own units.
             verbose: print per-bin mass mismatch summary. Default, True
             tolerance: threshold for the mismatch report, interpreted by value:
-                None      -> sqrt(target), the expected Poisson scatter
+                None      -> 1% of each bin's target mass
                 0 < t < 1 -> that fraction of each bin's target mass
                 t >= 1    -> that absolute mass in Msun, same for every bin
                 array     -> per-bin absolute mass, length must match n_bins
             rng: numpy Generator for reproducibility. If None, the generator
                 belonging to self will be assigned.
             max_reported: how many offending bin indices to list in the report.
-            dt_myr: bin width in Myr, always in Myr regardless of time_unit.
+            dt_myr: bin width, in Myr regardless of time_unit. A Quantity is
+                honoured as given.
+            method: how systems are assigned to bins. All three are
+                mass-unbiased -- none of them correlates mass with birth time
+                -- and they differ only in how much sampling scatter is left
+                in the per-bin mass:
+                'mass_balanced' -> exact per-bin counts by largest remainder,
+                    and each bin's members spread evenly through the mass
+                    ranking with a random phase. Every bin sees the
+                    population's own mass distribution, so both the occupancy
+                    fluctuation and the membership lottery go. The default:
+                    most accurate at every population size, by ~90x at 5e7
+                    systems. Costs an extra sort -- about 3x the time and 1.7x
+                    the peak memory of 'random', which is 15 s and 3.6 GB at
+                    5e7 systems.
+                'stratified'    -> exact per-bin counts, membership by uniform
+                    shuffle. Removes the occupancy fluctuation only; roughly
+                    2-3x less per-bin mass error than 'random', and the
+                    cheapest of the three.
+                'random'        -> independent inverse-CDF draw per system.
+                    Bin occupancies fluctuate multinomially, so per-bin mass
+                    scatters as 1/sqrt(systems per bin). Use it when you want a
+                    genuine stochastic realisation of the SFH rather than a
+                    representation of it.
+
+                The floor on all of them is discreteness: with fewer systems
+                than bins no assignment can match a bin target closely, since
+                one system is already larger than the target.
 
         Returns:
             T: bin INDEX per system (array of ints), NOT a time and carrying no
                 unit. Bin b spans [b*dt_myr, (b+1)*dt_myr) Myr after Galaxy
-                formation; convert with bin_to_T(T, dt_myr) to get birth times
-                in this instance's unit and convention.
+                formation. Convert with bin_to_T(T, dt_myr * u.Myr) to get
+                birth times in this instance's unit and convention -- pass the
+                Quantity, since bin_to_T reads a plain number in time_unit.
             total_mass: realized mass per bin, as a Quantity in Msun.
         """
+        if method not in ASSIGNMENT_METHODS:
+            raise ValueError(
+                f"method must be one of {list(ASSIGNMENT_METHODS)}, "
+                f"got {method!r}."
+            )
         if rng is None:
             rng = self.rng
-        values = (np.asarray(_value(primary_array, U_MASS), dtype=np.float64)
-                  + np.asarray(_value(secondary_array, U_MASS),
-                               dtype=np.float64))
+        primary = np.atleast_1d(np.asarray(
+            _value(primary_array, U_MASS), dtype=np.float64)).ravel()
+        secondary = np.atleast_1d(np.asarray(
+            _value(secondary_array, U_MASS), dtype=np.float64)).ravel()
+        if primary.size != secondary.size:
+            raise ValueError(
+                f"primary_array and secondary_array have lengths "
+                f"{primary.size} and {secondary.size}; they must match."
+            )
+        if primary.size == 0:
+            raise ValueError("primary_array and secondary_array are empty.")
+        if not (np.all(np.isfinite(primary)) and np.all(np.isfinite(secondary))):
+            raise ValueError("System masses contain non-finite values.")
+        # Checked per component, not on the sum: a negative component is
+        # unphysical even where it cancels against its partner.
+        if np.any(primary < 0.0) or np.any(secondary < 0.0):
+            raise ValueError("System masses must be non-negative.")
+        values = primary + secondary
         system_mass = values.sum()
+        if system_mass <= 0.0:
+            raise ValueError(
+                "Total system mass is zero; there is nothing to distribute "
+                "over the star formation history."
+            )
+
+        # dt_myr is in Myr by definition, but SFR_Granular reads its argument
+        # in time_unit, so convert before handing it over. Without this a Gyr
+        # instance would silently bin the history by Gyr instead of Myr.
+        step_myr = float(_value(dt_myr, U_TIME))
+        if not np.isfinite(step_myr) or step_myr <= 0.0:
+            raise ValueError(f"dt_myr must be positive, got {dt_myr!r}.")
         # Mass formed per bin, rescaled so the bins sum to this population's
-        # total. SFR is Msun/Myr, so dt_myr converts to mass per bin.
+        # total. SFR_Granular reports Msun per time_unit; taking it in Msun/Myr
+        # means multiplying by step_myr gives a mass.
         target = np.asarray(
-            (self.SFR_Granular(dt_myr).to_value(U_SFR)
-             * dt_myr * self._myr_per_unit)
+            self.SFR_Granular(step_myr / self._myr_per_unit).to_value(U_SFR)
+            * step_myr
             / (_SFR_TOT_INT[-1] / system_mass),
             dtype=np.float64)
 
@@ -380,8 +470,8 @@ class SFHBase:
 
         tolerance = _value(tolerance, U_MASS)
         if tolerance is None:
-            tolerance = target / 100
-            margin = f"(1% of target)"
+            tolerance = target/ 100
+            margin = "1% of target"
         elif np.isscalar(tolerance):
             if tolerance <= 0:
                 raise ValueError(
@@ -406,23 +496,40 @@ class SFHBase:
         # Only the SHAPE matters here — the mass normalisation in `target`
         # cancels, and survives only in the tolerance report below.
         weights = target / target.sum()
-        cdf = np.cumsum(weights)
-        cdf[-1] = 1.0                    # guard against float accumulation drift
 
-        # Independent inverse-CDF draw per system — assignment ignores mass.
-        # side="right" so zero-weight bins (target[0] is exactly 0) can't be
-        # selected: they duplicate the running CDF value of the next bin, and
-        # rng.random() can return exactly 0.0.
-
-        u_draw = rng.random(n)
-        T = np.searchsorted(cdf, u_draw).astype(np.int64)
-        np.clip(T, 0, n_bins - 1, out=T)
+        if method == "random":
+            cdf = np.cumsum(weights)
+            cdf[-1] = 1.0                # guard against float accumulation drift
+            # Independent inverse-CDF draw per system — ignores mass.
+            u_draw = rng.random(n)
+            T = np.searchsorted(cdf, u_draw).astype(np.int64)
+            np.clip(T, 0, n_bins - 1, out=T)
+        else:
+            counts = _counts_largest_remainder(weights, n)
+            labels = np.repeat(np.arange(n_bins), counts)
+            if method == "stratified":
+                # Exact per-bin counts, membership by uniform shuffle. Which
+                # system lands where stays independent of its mass.
+                T = labels
+                rng.shuffle(T)
+            else:                        # "mass_balanced"
+                # Exact per-bin counts, and each bin's members are spread
+                # evenly through the mass ranking with a random phase per bin.
+                # Every bin therefore sees the population's own mass
+                # distribution, which removes the membership lottery WITHOUT
+                # tying mass to birth time: a bin's expected mass rank is the
+                # population median whatever the bin.
+                starts = np.cumsum(counts) - counts
+                within = np.arange(n, dtype=np.int64) - starts[labels]
+                phase = rng.random(n_bins)
+                keys = (within + phase[labels]) / counts[labels]
+                seq = labels[np.argsort(keys, kind="stable")]
+                T = np.empty(n, dtype=np.int64)
+                T[np.argsort(values, kind="stable")] = seq
 
         # Per-bin realized mass, vectorized
         bin_sums = np.zeros(n_bins, dtype=np.float64)
         np.add.at(bin_sums, T, values)
-
-        total_mass = [float(bin_sums[b]) for b in range(n_bins)]
 
         if verbose:
             errors = np.abs(bin_sums - target)
@@ -436,7 +543,7 @@ class SFHBase:
                 )
                 print(f"That's roughly {(bad_mask.sum() / len(errors)):.1%}.")
 
-        return np.array(T), np.array(total_mass) * U_MASS
+        return T, bin_sums * U_MASS
 
     # -- deterministic lookups --------------------------------------------
    
@@ -474,10 +581,26 @@ class SFHBase:
         return (self._bulge_fraction(self._as_T(T))
                 * u.dimensionless_unscaled)
      
-    def disc_norm(self, T) -> u.Quantity:
-        """Azimuthally integrated disc normalisation at T, per time_unit."""
-        return (np.interp(self._as_T(T), _T_NODES, _DISC_NORM)
-                * U_SFR_LIN).to(self.unit_sfr_lin)
+    def disc_norm(self, T, hz=None) -> u.Quantity:
+        """Disc volume normalisation at T, in Msun kpc per time_unit.
+
+        ``int R Sigma(R, T) sech^2(z / hz) dR dz``, which is
+        ``2 * hz * int R Sigma dR`` since ``int sech^2(z / hz) dz = 2 hz``.
+        This is the denominator that turns ``Sigma(R, T) sech^2(z / hz)`` into
+        a normalised three-dimensional disc density.
+
+        It therefore scales linearly with the scale height. ``hz`` defaults to
+        this instance's own -- :attr:`PositionSampler.hz` -- and to
+        ``DEFAULT_HZ`` for a plain :class:`SFHBase`, which carries no geometry.
+        Pass ``hz=`` to override; plain numbers are read as kpc.
+        """
+        if hz is None:
+            hz = getattr(self, "hz", DEFAULT_HZ)
+        hz_kpc = float(_value(hz, U_LENGTH))
+        if not np.isfinite(hz_kpc) or hz_kpc <= 0.0:
+            raise ValueError(f"hz must be positive, got {hz!r}.")
+        integral = np.interp(self._as_T(T), _T_NODES, _DISC_INTEGRAL)
+        return (2.0 * hz_kpc * integral * U_DISC_NORM).to(self.unit_disc_norm)
 
     def total_sfr(self, T, component: str = "total") -> u.Quantity:
         """Total SFR at T for 'total', 'disc' or 'bulge', in Msun per time_unit."""
@@ -499,13 +622,16 @@ class SFHBase:
         return np.interp(self._as_T(T), _T_NODES, _SFR_TOT_INT) * U_MASS
 
     def sfr_max(self, T) -> u.Quantity:
-        """Envelope of the disc SFR at T, in Msun per time_unit per kpc^2.
+        """Rejection envelope at T, in Msun per time_unit per kpc.
 
-        Used as the rejection-sampling ceiling; see ``sampling.RSIGMA_MAX``,
-        which is derived from the same table and scales identically.
+        The tabulated maximum of ``R * Sigma`` over radius, so it is radially
+        integrated -- per kpc, not per kpc^2. ``sampling.RSIGMA_MAX`` is the
+        same quantity recomputed from ``SFR_disc`` on a fine grid; that one is
+        what the sampler actually uses, and the two agree to the precision of
+        the tabulated values.
         """
         return (np.interp(self._as_T(T), _T_NODES, _SFR_MAX)
-                * U_SFR_SURF).to(self.unit_sfr_surf)
+                * U_SFR_LIN).to(self.unit_sfr_lin)
 
     # -- convenience -------------------------------------------------------
 

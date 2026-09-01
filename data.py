@@ -25,7 +25,14 @@ SFR_disc = np.array([
   [1.0294E+01, 1.0294E+01, 1.4335E+01, 1.3521E+01, 1.1237E+01, 8.7075E+00, 6.4460E+00, 4.6259E+00, 2.2496E+00, 1.0344E+00, 4.7478E-01, 1.7860E-01, 6.7319E-02],
   [8.0903E+00, 8.0903E+00, 9.1227E+00, 9.2050E+00, 8.1741E+00, 6.7149E+00, 5.2418E+00, 3.9979E+00, 2.1089E+00, 1.0432E+00, 4.9982E-01, 1.9573E-01, 7.5184E-02],
   [6.4642E+00, 6.4642E+00, 5.7883E+00, 6.0321E+00, 5.6678E+00, 4.9212E+00, 4.0442E+00, 3.2010E+00, 1.8702E+00, 9.9303E-01, 4.9952E-01, 2.0530E-01, 8.1734E-02],
-], dtype=np.float64) * 1e6 * (u.Msun / u.Myr / u.kpc**2)
+], dtype=np.float64) * 1e3 * (u.Msun / u.Myr / u.kpc**2)
+# ^ The grid is stored exactly as Boissier & Prantzos tabulate it, in
+# Msun/pc^2/Gyr -- their solar-neighbourhood value, 3.2, is the R=8 kpc entry
+# of the last row verbatim. Converting to Msun/Myr/kpc^2 is pc^2 -> kpc^2
+# (x1e6) and Gyr -> Myr (/1e3), so x1e3 net. Note this is NOT the x1e6 that
+# converts the SFR_tot_* arrays below: those are tabulated in Msun/yr, a
+# different unit in a different table. The R and t axes being kpc and Gyr says
+# nothing about the units of Sigma itself.
 
 SFR_R_disc = np.ascontiguousarray(
     [0., 1.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0, 14.0, 16.5, 19.0],
@@ -50,10 +57,16 @@ SFR_tot_int = np.array([
     2.062e+10, 2.817e+10, 3.858e+10, 4.756e+10, 5.686e+10, 6.546e+10,
     7.101e+10, 7.616e+10, 8.165e+10]) * u.Msun
 
+# Envelope table: the per-node maximum of R * Sigma, NOT of Sigma, so it is a
+# radially integrated rate (per kpc, not per kpc^2). It is stored with a 1e-9
+# factor baked in -- Nelemans' original code restores it as `1.1e9 * SFR_max`,
+# the 1.1 being a 10% safety cushion on the rejection envelope. With SFR_disc
+# in Msun/Myr/kpc^2 the matching factor is 1e12. sampling.RSIGMA_MAX recomputes
+# this from SFR_disc directly and is exact, so nothing needs the cushion.
 SFR_max = np.array([
     0., 2.870e-08, 7.048e-08, 2.478e-07, 5.624e-07, 5.529e-07, 5.147e-07,
     4.249e-07, 3.281e-07, 2.122e-07, 1.581e-07, 1.098e-07, 7.301e-08,
-    5.619e-08, 4.100e-08, 2.953e-08]) * 1e6 * (u.Msun / u.Myr / u.kpc**2)
+    5.619e-08, 4.100e-08, 2.953e-08]) * 1e12 * (u.Msun / u.Myr / u.kpc)
 
 # ----- derived -------------------------------------------------------------
 # Bulge share of the total SFR at each SFR_t node.
@@ -61,11 +74,13 @@ BULGE_FRAC = np.divide(SFR_tot_bulge, SFR_tot,
                        out=np.zeros_like(SFR_tot), where=SFR_tot > 0)
 BULGE_FRAC[0] = BULGE_FRAC[1]          # t=0 node is 0/0
 
-# Azimuthally integrated disc normalisation, 2 * 0.200 * \int R Sigma(R) dR.
-_R_FINE = np.linspace(0.0, SFR_R_disc[-1].value, 20001) 
-DISC_NORM = np.ascontiguousarray([
+# Radially integrated disc profile, \int R Sigma(R) dR, at each time node.
+# The vertical factor is deliberately NOT folded in here: SFHBase.disc_norm
+# multiplies by 2 * hz, so the normalisation tracks the scale height actually
+# in use rather than a value frozen at import time.
+_R_FINE = np.linspace(0.0, SFR_R_disc[-1].value, 20001)
+DISC_INTEGRAL = np.ascontiguousarray([
     _trapz(_R_FINE * np.interp(_R_FINE, SFR_R_disc.value, SFR_disc[i].value), _R_FINE)
-    * 2.0 * 0.200
     for i in range(SFR_t.size)])
 
 # ----- time convention -----------------------------------------------------

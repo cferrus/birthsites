@@ -14,6 +14,6 @@ __all__ = ["SFHBase", "PositionSampler", "SFHPlotter"]
 
 def __getattr__(name):
     if name == "SFHPlotter":
-        from .plotting import SFHPlotter
+        from .plot import SFHPlotter
         return SFHPlotter
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

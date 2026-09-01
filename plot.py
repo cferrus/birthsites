@@ -2,16 +2,24 @@
 
 from __future__ import annotations
 
+import astropy.units as u
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
 
-from .data import R_MAX, SFR_R_disc, SFR_t, T_MAX, T_MIN
+from .core import U_LENGTH
+from .data import R_MAX, SFR_t
 from .sampling import PositionSampler, R_SUN
 
-AGE_LABEL = "stellar age [Myr]"
-
 _trapz = getattr(np, "trapezoid", np.trapz)
+
+# Bare kpc copies of the module-level constants. Matplotlib does not accept
+# Quantities, and the model may report time in a unit other than the tabulated
+# Myr, so this module strips units at the boundary and works on floats
+# throughout: every value handed to an axis is already in the unit its label
+# names.
+_R_MAX = float(R_MAX.to_value(U_LENGTH))
+_R_SUN = float(R_SUN.to_value(U_LENGTH))
 
 
 class SFHPlotter:
@@ -21,9 +29,11 @@ class SFHPlotter:
     panels compose into user-built figures. Methods that need samples accept a
     precomputed ``xyz`` tuple to avoid redrawing the same population.
 
-    Time axes are labelled and oriented in the attached model's own ``T``
-    convention, and plots over the full history carry a secondary top axis in
-    stellar age.
+    Time axes are labelled and drawn in the attached model's own ``time_unit``
+    -- a model built with ``time_unit="Gyr"`` gets Gyr on the axis, not Myr --
+    and plots over the full history carry a secondary top axis in stellar age.
+    Rate axes follow the same convention, so their labels are read off
+    ``model.unit_sfr`` rather than hardcoded.
 
     Parameters
     ----------
@@ -49,27 +59,67 @@ class SFHPlotter:
             )
         return self.model
 
+    def _T_grid(self, n: int) -> np.ndarray:
+        """Bare ``n``-point grid over the full history, in the model's unit."""
+        lo, hi = self.model.T_range.value
+        return np.linspace(lo, hi, n)
+
+    @property
+    def _age_label(self) -> str:
+        return f"stellar age [{self.model.time_unit}]"
+
     def _add_age_axis(self, ax):
-        """Attach a top axis showing stellar age alongside the T axis."""
+        """Attach a top axis showing stellar age alongside the T axis.
+
+        ``age_at`` and ``T_from_age`` return Quantities, but matplotlib calls
+        these on bare arrays and cannot consume a Quantity back, so both
+        directions are unwrapped here.
+        """
         secax = ax.secondary_xaxis(
-            "top", functions=(self.model.age_at, self.model.T_from_age))
-        secax.set_xlabel(AGE_LABEL)
+            "top",
+            functions=(lambda v: np.asarray(self.model.age_at(v).value),
+                       lambda v: np.asarray(self.model.T_from_age(v).value)),
+        )
+        secax.set_xlabel(self._age_label)
         return secax
 
     def _xyz(self, T, n, xyz):
-        """Return (x, y, z), sampling n systems at time T if not supplied."""
+        """Bare kpc ``(x, y, z)``, sampling ``n`` systems at ``T`` if needed.
+
+        Always returns floats, whether the coordinates were sampled here or
+        handed in: a supplied Quantity is converted, and supplied plain
+        numbers are taken to be kpc.
+        """
         if xyz is not None:
-            return tuple(np.asarray(c, dtype=np.float64) for c in xyz)
+            return tuple(
+                np.atleast_1d(np.asarray(
+                    c.to_value(U_LENGTH) if isinstance(c, u.Quantity) else c,
+                    dtype=np.float64))
+                for c in xyz
+            )
         if T is None:
             raise ValueError("Provide either T (with n) or precomputed xyz.")
         T = np.atleast_1d(np.asarray(T, dtype=np.float64)).ravel()
         if T.size == 1:
             T = np.repeat(T, n)
-        return self._sampler().sample_xyz(T)
+        pos = self._sampler().sample_positions(T)
+        return tuple(c.to_value(U_LENGTH) for c in pos.cartesian())
+
+    def _sky(self, T, n, xyz):
+        """Bare ``(l, b, distance)`` in deg, deg, kpc."""
+        x, y, z = self._xyz(T, n, xyz)
+        l, b, dist = self._sampler().to_galactic(x, y, z)
+        return (l.to_value(u.deg), b.to_value(u.deg),
+                dist.to_value(U_LENGTH))
 
     def _T_title(self, T):
         """Title fragment naming both the birth time and the resulting age."""
-        return f"T = {float(T):g} Myr (age {float(self.model.age_at(T)):g} Myr)"
+        unit = self.model.time_unit
+        age = float(np.atleast_1d(self.model.age_at(T).value)[0])
+        return f"T = {float(T):g} {unit} (age {age:g} {unit})"
+
+    def _sfr_label(self, unit) -> str:
+        return f"SFR [{unit.to_string('latex_inline')}]"
 
     # -- the tables themselves --------------------------------------------
 
@@ -77,10 +127,11 @@ class SFHPlotter:
                 age_axis=True, **kw):
         """Disc SFR surface density over the (T, R) plane."""
         ax = self._ax(ax)
-        t = np.linspace(T_MIN, T_MAX, n_t)
-        r = np.linspace(0.0, R_MAX, n_r)
+        t = self._T_grid(n_t)
+        r = np.linspace(0.0, _R_MAX, n_r)
         tt, rr = np.meshgrid(t, r, indexing="ij")
-        sigma = self.model.sfr_disc(tt.ravel(), rr.ravel()).reshape(tt.shape)
+        sigma = self.model.sfr_disc(tt.ravel(), rr.ravel()).value.reshape(
+            tt.shape)
 
         norm = None
         if log_color:
@@ -89,8 +140,10 @@ class SFHPlotter:
                 norm = LogNorm(vmin=positive.min(), vmax=sigma.max())
 
         mesh = ax.pcolormesh(t, r, sigma.T, norm=norm, shading="auto", **kw)
-        ax.figure.colorbar(mesh, ax=ax,
-                           label=r"$\Sigma_{\rm SFR}$ [M$_\odot$ yr$^{-1}$ kpc$^{-2}$]")
+        ax.figure.colorbar(
+            mesh, ax=ax,
+            label=r"$\Sigma_{\rm SFR}$ ["
+                  + self.model.unit_sfr_surf.to_string("latex_inline") + "]")
         ax.set_xlabel(self.model.T_label)
         ax.set_ylabel("R [kpc]")
         if age_axis:
@@ -101,14 +154,16 @@ class SFHPlotter:
                   age_axis=True, **kw):
         """Total SFR against time for the requested components."""
         ax = self._ax(ax)
-        t = np.linspace(T_MIN, T_MAX, 1000)
+        t = self._T_grid(1000)
         for name in components:
-            ax.plot(t, self.model.total_sfr(t, name), label=name, **kw)
-        nodes = self.model.T_from_age(self.model.age_at(SFR_t))
-        ax.scatter(nodes, self.model.total_sfr(nodes), s=12, zorder=3,
+            ax.plot(t, self.model.total_sfr(t, name).value, label=name, **kw)
+        # The tabulated time nodes, converted from Myr into the model's unit,
+        # so the markers land on the curve rather than on raw Myr values.
+        nodes = self.model.from_myr(SFR_t).value
+        ax.scatter(nodes, self.model.total_sfr(nodes).value, s=12, zorder=3,
                    color="k", label="table nodes")
         ax.set_xlabel(self.model.T_label)
-        ax.set_ylabel(r"SFR [M$_\odot$ yr$^{-1}$]")
+        ax.set_ylabel(self._sfr_label(self.model.unit_sfr))
         ax.legend()
         if age_axis:
             self._add_age_axis(ax)
@@ -117,10 +172,11 @@ class SFHPlotter:
     def cumulative_mass(self, ax=None, age_axis=True, **kw):
         """Stellar mass formed up to T."""
         ax = self._ax(ax)
-        t = np.linspace(T_MIN, T_MAX, 1000)
-        ax.plot(t, self.model.cumulative_mass(t), **kw)
+        t = self._T_grid(1000)
+        ax.plot(t, self.model.cumulative_mass(t).value, **kw)
         ax.set_xlabel(self.model.T_label)
-        ax.set_ylabel(r"$M_\star$ formed [M$_\odot$]")
+        ax.set_ylabel(r"$M_\star$ formed ["
+                      + self.model.unit_mass.to_string("latex_inline") + "]")
         if age_axis:
             self._add_age_axis(ax)
         return ax
@@ -131,12 +187,12 @@ class SFHPlotter:
         """Sampled disc radii against the analytic p(R|T) ~ R*Sigma(R,T)."""
         ax = self._ax(ax)
         sampler = self._sampler()
-        R = sampler.sample_radius(np.repeat(float(T), n))
-        ax.hist(R, bins=bins, range=(0.0, R_MAX), density=True,
+        R = sampler.sample_radius(np.repeat(float(T), n)).to_value(U_LENGTH)
+        ax.hist(R, bins=bins, range=(0.0, _R_MAX), density=True,
                 alpha=0.5, label="sampled", **kw)
 
-        grid = np.linspace(0.0, R_MAX, 2000)
-        pdf = grid * self.model.sfr_disc(np.full_like(grid, T), grid)
+        grid = np.linspace(0.0, _R_MAX, 2000)
+        pdf = grid * self.model.sfr_disc(np.full_like(grid, T), grid).value
         ax.plot(grid, pdf / _trapz(pdf, grid), lw=2,
                 label=r"$\propto R\,\Sigma(R)$")
 
@@ -150,13 +206,14 @@ class SFHPlotter:
         """Sampled disc heights against the sech^2 profile."""
         ax = self._ax(ax)
         sampler = self._sampler()
-        z = sampler.sample_height(n)
-        limit = 5.0 * sampler.hz
+        z = sampler.sample_height(n).to_value(U_LENGTH)
+        hz = sampler.hz.to_value(U_LENGTH)
+        limit = 5.0 * hz
         ax.hist(z, bins=bins, range=(-limit, limit), density=True,
                 alpha=0.5, label="sampled", **kw)
 
         grid = np.linspace(-limit, limit, 1000)
-        pdf = np.cosh(grid / sampler.hz) ** -2 / (2.0 * sampler.hz)
+        pdf = np.cosh(grid / hz) ** -2 / (2.0 * hz)
         ax.plot(grid, pdf, lw=2, label=r"sech$^2(z/h_z)$")
 
         ax.set_xlabel("z [kpc]")
@@ -166,23 +223,30 @@ class SFHPlotter:
 
     # -- the population ----------------------------------------------------
 
-    def _density(self, ax, u, v, bins, extent, log_color, **kw):
+    def _density(self, ax, a, b, bins, extent, log_color, **kw):
         norm = LogNorm() if log_color else None
-        counts, xe, ye = np.histogram2d(u, v, bins=bins, range=extent)
+        counts, xe, ye = np.histogram2d(a, b, bins=bins, range=extent)
         mesh = ax.pcolormesh(xe, ye, counts.T, norm=norm, shading="auto", **kw)
         ax.figure.colorbar(mesh, ax=ax, label="systems / cell")
         ax.set_aspect("equal")
         return ax
 
     def face_on(self, T=None, n=200_000, xyz=None, ax=None, bins=300,
-                span=R_MAX, log_color=True, sun=True, **kw):
+                span=_R_MAX, log_color=True, sun=True, **kw):
         """Galactic x-y density, viewed from the north Galactic pole."""
         ax = self._ax(ax)
+        span = float(span.to_value(U_LENGTH)) if isinstance(span, u.Quantity) \
+            else float(span)
         x, y, _ = self._xyz(T, n, xyz)
         self._density(ax, x, y, bins, [[-span, span], [-span, span]],
                       log_color, **kw)
         if sun:
-            ax.plot(0.0, R_SUN, marker="*", ms=14, color="gold",
+            # The attached model's own Sun, so a sampler built with a
+            # non-default r_sun marks the right spot.
+            r_sun = getattr(self.model, "r_sun", None)
+            r_sun = _R_SUN if r_sun is None else float(
+                r_sun.to_value(U_LENGTH))
+            ax.plot(0.0, r_sun, marker="*", ms=14, color="gold",
                     mec="k", mew=0.5, zorder=3, label="Sun")
             ax.legend(loc="upper right")
         ax.set_xlabel("x [kpc]")
@@ -190,9 +254,13 @@ class SFHPlotter:
         return ax
 
     def edge_on(self, T=None, n=200_000, xyz=None, ax=None, bins=300,
-                span=R_MAX, z_span=2.0, log_color=True, **kw):
+                span=_R_MAX, z_span=2.0, log_color=True, **kw):
         """Galactic x-z density, viewed within the plane."""
         ax = self._ax(ax)
+        span = float(span.to_value(U_LENGTH)) if isinstance(span, u.Quantity) \
+            else float(span)
+        z_span = float(z_span.to_value(U_LENGTH)) \
+            if isinstance(z_span, u.Quantity) else float(z_span)
         x, _, z = self._xyz(T, n, xyz)
         self._density(ax, x, z, bins, [[-span, span], [-z_span, z_span]],
                       log_color, **kw)
@@ -210,7 +278,7 @@ class SFHPlotter:
         """
         if ax is None:
             ax = plt.subplots(subplot_kw={"projection": "mollweide"})[1]
-        lon, lat, _ = PositionSampler.to_galactic(*self._xyz(T, n, xyz))
+        lon, lat, _ = self._sky(T, n, xyz)
 
         # Matplotlib's Mollweide increases rightward; Galactic l increases
         # leftward, so negate before binning and relabel the ticks below.
@@ -230,7 +298,7 @@ class SFHPlotter:
             ticks = np.deg2rad([-150, -120, -90, -60, -30, 0,
                                 30, 60, 90, 120, 150])
             ax.set_xticks(ticks)
-            ax.set_xticklabels([f"{int(round(np.rad2deg(-t))) % 360}\u00b0"
+            ax.set_xticklabels([f"{int(round(np.rad2deg(-t))) % 360}°"
                                 for t in ticks])
             ax.set_xlabel("Galactic longitude $l$")
             ax.set_ylabel("Galactic latitude $b$")
@@ -242,7 +310,7 @@ class SFHPlotter:
                               bins=100, **kw):
         """Heliocentric distance histogram."""
         ax = self._ax(ax)
-        _, _, dist = PositionSampler.to_galactic(*self._xyz(T, n, xyz))
+        _, _, dist = self._sky(T, n, xyz)
         ax.hist(dist, bins=bins, **kw)
         ax.set_xlabel("distance [kpc]")
         ax.set_ylabel("systems")
@@ -253,7 +321,8 @@ class SFHPlotter:
     def summary(self, T, n=200_000, figsize=(13, 10)):
         """Four-panel overview of a population born at time ``T``."""
         T_arr = np.repeat(float(T), n)
-        xyz = self._sampler().sample_xyz(T_arr)
+        xyz = tuple(c.to_value(U_LENGTH)
+                    for c in self._sampler().sample_xyz(T_arr))
 
         fig, axes = plt.subplots(2, 2, figsize=figsize)
         self.face_on(xyz=xyz, ax=axes[0, 0])

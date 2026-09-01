@@ -7,7 +7,6 @@ name = "birthsites"
 version = "0.1.0"
 description = "Milky Way star formation history and birth-position sampling, after the Galactic model of Nelemans et al. (2004)."
 readme = "README.md"
-license = { file = "LICENSE" }
 requires-python = ">=3.9"
 authors = [
     { name = "Gijs Nelemans" },
@@ -20,7 +19,6 @@ keywords = [
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Scientific/Engineering :: Astronomy",
@@ -28,6 +26,7 @@ classifiers = [
 dependencies = [
     "numpy>=1.20",
     "scipy>=1.7",
+    "astropy>=5.0",
 ]
 
 [project.optional-dependencies]
@@ -41,5 +40,11 @@ dev = [
 Homepage = "https://github.com/cferrus/birthsites"
 Issues = "https://github.com/cferrus/birthsites/issues"
 
+# The modules live flat at the repository root, which is itself named
+# birthsites, so the wheel maps them into a birthsites/ package directory.
+# Add any new module to only-include or it will be left out of the wheel.
 [tool.hatch.build.targets.wheel]
-packages = ["src/birthsites"]
+only-include = ["__init__.py", "core.py", "data.py", "plot.py", "sampling.py"]
+
+[tool.hatch.build.targets.wheel.sources]
+"" = "birthsites"

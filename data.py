@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+from astropy import units as u
 
 _trapz = getattr(np, "trapezoid", np.trapz)  # numpy >= 2.0 renamed trapz
 
@@ -24,35 +25,35 @@ SFR_disc = np.array([
   [1.0294E+01, 1.0294E+01, 1.4335E+01, 1.3521E+01, 1.1237E+01, 8.7075E+00, 6.4460E+00, 4.6259E+00, 2.2496E+00, 1.0344E+00, 4.7478E-01, 1.7860E-01, 6.7319E-02],
   [8.0903E+00, 8.0903E+00, 9.1227E+00, 9.2050E+00, 8.1741E+00, 6.7149E+00, 5.2418E+00, 3.9979E+00, 2.1089E+00, 1.0432E+00, 4.9982E-01, 1.9573E-01, 7.5184E-02],
   [6.4642E+00, 6.4642E+00, 5.7883E+00, 6.0321E+00, 5.6678E+00, 4.9212E+00, 4.0442E+00, 3.2010E+00, 1.8702E+00, 9.9303E-01, 4.9952E-01, 2.0530E-01, 8.1734E-02],
-], dtype=np.float64)
+], dtype=np.float64) * 1e6 * (u.Msun / u.Myr / u.kpc**2)
 
 SFR_R_disc = np.ascontiguousarray(
     [0., 1.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0, 14.0, 16.5, 19.0],
-    dtype=np.float64)                                        # kpc
+    dtype=np.float64) * u.kpc                                        # kpc
 
 SFR_t = np.ascontiguousarray(
     [0., 12, 32, 101, 301, 604, 1024, 1520, 2087, 3045,
-     4126, 5612, 7504, 9125, 11016, 13583], dtype=np.float64)  # Myr
+     4126, 5612, 7504, 9125, 11016, 13583], dtype=np.float64) * u.Myr  # Myr
 
 SFR_tot_disc = np.array([
     0., .377422, 0.874993, 2.99774, 7.21658, 8.35363, 8.93403, 8.67373,
-    7.91223, 6.58928, 5.46237, 4.30698, 3.2699, 2.69487, 2.16498, 1.69729])
+    7.91223, 6.58928, 5.46237, 4.30698, 3.2699, 2.69487, 2.16498, 1.69729]) * 1e6 * u.Msun / u.Myr
 
 SFR_tot_bulge = np.array([
     0., 0.34571, 0.838459, 2.93298, 6.77436, 6.96333, 6.64068, 5.63008,
-    4.42544, 2.80634, 1.75212, 0.984976, 0.535645, 0.344391, 0.242374, 0.17385])
+    4.42544, 2.80634, 1.75212, 0.984976, 0.535645, 0.344391, 0.242374, 0.17385]) * 1e6 * u.Msun / u.Myr
 
 SFR_tot = SFR_tot_disc + SFR_tot_bulge
 
 SFR_tot_int = np.array([
     0., 4.339e+06, 2.870e+07, 2.924e+08, 2.285e+09, 6.725e+09, 1.321e+10,
     2.062e+10, 2.817e+10, 3.858e+10, 4.756e+10, 5.686e+10, 6.546e+10,
-    7.101e+10, 7.616e+10, 8.165e+10])
+    7.101e+10, 7.616e+10, 8.165e+10]) * u.Msun
 
 SFR_max = np.array([
     0., 2.870e-08, 7.048e-08, 2.478e-07, 5.624e-07, 5.529e-07, 5.147e-07,
     4.249e-07, 3.281e-07, 2.122e-07, 1.581e-07, 1.098e-07, 7.301e-08,
-    5.619e-08, 4.100e-08, 2.953e-08])
+    5.619e-08, 4.100e-08, 2.953e-08]) * 1e6 * (u.Msun / u.Myr / u.kpc**2)
 
 # ----- derived -------------------------------------------------------------
 # Bulge share of the total SFR at each SFR_t node.
@@ -61,9 +62,9 @@ BULGE_FRAC = np.divide(SFR_tot_bulge, SFR_tot,
 BULGE_FRAC[0] = BULGE_FRAC[1]          # t=0 node is 0/0
 
 # Azimuthally integrated disc normalisation, 2 * 0.200 * \int R Sigma(R) dR.
-_R_FINE = np.linspace(0.0, SFR_R_disc[-1], 20001)
+_R_FINE = np.linspace(0.0, SFR_R_disc[-1].value, 20001) 
 DISC_NORM = np.ascontiguousarray([
-    _trapz(_R_FINE * np.interp(_R_FINE, SFR_R_disc, SFR_disc[i]), _R_FINE)
+    _trapz(_R_FINE * np.interp(_R_FINE, SFR_R_disc.value, SFR_disc[i].value), _R_FINE)
     * 2.0 * 0.200
     for i in range(SFR_t.size)])
 
@@ -76,12 +77,12 @@ DISC_NORM = np.ascontiguousarray([
 # This is the opposite sense to lookback time / stellar age. A system with
 # T = 13000 is 583 Myr old, not 13 Gyr old. Use SFHBase.age_at / .T_from_age
 # to convert.
-T_BIRTH = float(SFR_t[0])       # 0.0 Myr, Galaxy formation
-T_PRESENT = float(SFR_t[-1])    # 13583.0 Myr, today
+T_BIRTH = SFR_t[0]      # 0.0 Myr, Galaxy formation
+T_PRESENT = SFR_t[-1]  # 13583.0 Myr, today
 GALAXY_AGE = T_PRESENT - T_BIRTH
 
 # Backwards-compatible aliases used by the range checks.
 T_MIN = T_BIRTH
 T_MAX = T_PRESENT
 
-R_MAX = float(SFR_R_disc[-1])
+R_MAX = SFR_R_disc[-1]

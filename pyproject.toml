@@ -39,3 +39,6 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/cferrus/birthsites"
 Issues = "https://github.com/cferrus/birthsites/issues"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -16,3 +16,6 @@ dist/
 # Environments
 .venv/
 venv/
+
+# Test cache
+.pytest_cache/

@@ -170,6 +170,8 @@ class SFHBase:
         # always Myr, since every table and range check lives in Myr.
         if t_present is None:
             self._t_present_myr = _T_PRESENT
+        elif t_present <= 0:
+            raise ValueError("Present Day cannot be equal or less than 0.")
         elif isinstance(t_present, u.Quantity):
             self._t_present_myr = float(t_present.to_value(U_TIME))
         else:

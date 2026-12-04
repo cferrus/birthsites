@@ -246,7 +246,7 @@ class SFHPlotter:
             r_sun = getattr(self.model, "r_sun", None)
             r_sun = _R_SUN if r_sun is None else float(
                 r_sun.to_value(U_LENGTH))
-            ax.plot(0.0, r_sun, marker="*", ms=14, color="gold",
+            ax.plot(r_sun, 0.0, marker="*", ms=14, color="gold",
                     mec="k", mew=0.5, zorder=3, label="Sun")
             ax.legend(loc="upper right")
         ax.set_xlabel("x [kpc]")

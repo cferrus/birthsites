@@ -104,7 +104,9 @@ class Positions:
     ------
     galactocentric
         Origin at the Galactic centre. The Sun sits at
-        ``(0, r_sun, sun_height)``.
+        ``(r_sun, 0, sun_height)``, i.e. on the +x axis, so a heliocentric
+        distance is ``R^2 + r_sun^2 - 2 R r_sun cos(phi) + (z - sun_height)^2``
+        in galactocentric cylindrical components.
     heliocentric
         Origin at the Sun, axes parallel to the galactocentric ones.
 
@@ -114,12 +116,13 @@ class Positions:
         ``(x, y, z)`` in kpc.
     cylindrical
         ``(R, phi, z)``: cylindrical radius in kpc, azimuth in radians
-        measured as ``atan2(y, x)``, height in kpc.
+        measured as ``atan2(y, x)`` and wrapped to ``[0, 2pi)``, height in
+        kpc.
     spherical
         Galactocentric: ``(r, lon, lat)`` in kpc and degrees, with
         ``lon = atan2(y, x)``. Heliocentric: ``(d, l, b)``, i.e. Galactic
-        longitude and latitude, where ``l`` increases toward negative x
-        measured from the direction of the Galactic centre. The heliocentric
+        longitude and latitude, where ``l`` is measured from the direction of
+        the Galactic centre and increases toward positive y. The heliocentric
         case deliberately uses the astronomical convention rather than
         ``atan2(y, x)``, because that is what a sky position means.
 
@@ -176,7 +179,7 @@ class Positions:
         """Bare kpc Cartesian triple in the requested frame."""
         _check_frame(frame)
         if frame == "heliocentric":
-            return self._x, self._y - self._r_sun, self._z - self._sun_height
+            return self._x - self._r_sun, self._y, self._z - self._sun_height
         return self._x, self._y, self._z
 
     # -- views -------------------------------------------------------------
@@ -187,10 +190,12 @@ class Positions:
         return x * U_LENGTH, y * U_LENGTH, z * U_LENGTH
 
     def cylindrical(self, frame: str = "galactocentric"):
-        """``(R, phi, z)`` in kpc, radians, kpc."""
+        """``(R, phi, z)`` in kpc, radians, kpc, with ``phi`` in ``[0, 2pi)``."""
         x, y, z = self._xyz(frame)
+        # arctan2 returns (-pi, pi]; wrap to [0, 2pi) to match the convention
+        # sample_positions draws phi in, so a view round-trips to its input.
         return (np.hypot(x, y) * U_LENGTH,
-                np.arctan2(y, x) * U_ANGLE,
+                np.arctan2(y, x) % (2.0 * np.pi) * U_ANGLE,
                 z * U_LENGTH)
 
     def spherical(self, frame: str = "galactocentric"):
@@ -201,8 +206,10 @@ class Positions:
         r = np.hypot(d_proj, z)
         if frame == "heliocentric":
             # Galactic convention: l measured from the Galactic centre
-            # direction, increasing toward -x.
-            lon = np.rad2deg(np.arctan2(-x, -y))
+            # direction, which is -x now that the Sun sits on +x, increasing
+            # toward +y. Rotating the zero point with the Sun keeps the same
+            # rotational sense as before, so l of a given star is unchanged.
+            lon = np.rad2deg(np.arctan2(y, -x))
         else:
             lon = np.rad2deg(np.arctan2(y, x))
         lat = np.rad2deg(np.arctan2(z, d_proj))
@@ -261,7 +268,7 @@ class Positions:
     @property
     def sun_position(self) -> u.Quantity:
         """Sun's galactocentric ``(x, y, z)`` as a length-3 Quantity in kpc."""
-        return np.array([0.0, self._r_sun, self._sun_height]) * U_LENGTH
+        return np.array([self._r_sun, 0.0, self._sun_height]) * U_LENGTH
 
     def get(self, frame: str = "galactocentric", system: str = "cartesian"):
         """Return the triple for any ``(frame, system)`` pair."""

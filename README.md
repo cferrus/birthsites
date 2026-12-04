@@ -47,7 +47,7 @@ x, y, z = pos.cartesian()                 # Quantities in kpc
 T = sampler.rng.uniform(12, 13583, 1_000_000)
 pos = sampler.sample_positions(T)
 l, b, dist = pos.sky()                    # deg, deg, kpc
-R, phi, z = pos.cylindrical()             # kpc, rad, kpc
+R, phi, z = pos.cylindrical()             # kpc, rad (0 to 2pi), kpc
 ```
 
 Every public method takes a scalar or an array and returns arrays of `len(T)`. A scalar comes back as a length-1 array, so downstream code never has to branch on shape.
@@ -193,14 +193,14 @@ Plain-number `phi` is read as **radians** — a bare array of degrees is silentl
 
 ```python
 pos.cartesian(frame)     # (x, y, z)      kpc
-pos.cylindrical(frame)   # (R, phi, z)    kpc, rad, kpc
+pos.cylindrical(frame)   # (R, phi, z)    kpc, rad (0 to 2pi), kpc
 pos.spherical(frame)     # (r, lon, lat)  kpc, deg, deg
 pos.sky()                # (l, b, dist)   deg, deg, kpc
 pos.get(frame, system)   # any pair
 pos.as_dict(frame, system)
 ```
 
-`frame` is `"galactocentric"` (origin at the Galactic centre) or `"heliocentric"` (origin at the Sun, axes parallel). Heliocentric spherical is `(d, l, b)` and deliberately uses the astronomical convention — `l` measured from the direction of the Galactic centre, increasing toward `-x`, returned in `[-180°, 180°)` — rather than `atan2(y, x)`, because that is what a sky position means.
+`frame` is `"galactocentric"` (origin at the Galactic centre) or `"heliocentric"` (origin at the Sun, axes parallel). Heliocentric spherical is `(d, l, b)` and deliberately uses the astronomical convention — `l` measured from the direction of the Galactic centre, increasing toward `+y`, returned in `[-180°, 180°)` — rather than `atan2(y, x)`, because that is what a sky position means.
 
 The bulge/disc mask travels with the coordinates it describes, so it can never drift out of sync:
 
@@ -291,7 +291,7 @@ Note that the **default is a fixed seed** (`default_rng(725)`), not fresh entrop
 
 ## Model details and caveats
 
-**Coordinates.** `x`, `y`, `z` are Galactocentric in kpc. The Sun sits at `(0, 8.5, -0.03)` kpc by default; both `r_sun` and `sun_height` are keyword arguments and are carried on the `Positions` object, so a converted sky position always uses the same Sun the sample was drawn with. `sky_map` plots with `l` increasing leftward by default (`galactic_orientation=True`), matching the astronomical convention rather than matplotlib's.
+**Coordinates.** `x`, `y`, `z` are Galactocentric in kpc. The Sun sits at `(8.5, 0, -0.03)` kpc by default — on the `+x` axis, so a heliocentric distance is `R^2 + r_sun^2 - 2 R r_sun cos(phi) + (z - sun_height)^2` in galactocentric cylindrical components; both `r_sun` and `sun_height` are keyword arguments and are carried on the `Positions` object, so a converted sky position always uses the same Sun the sample was drawn with. `sky_map` plots with `l` increasing leftward by default (`galactic_orientation=True`), matching the astronomical convention rather than matplotlib's.
 
 **Disc scale height.** Defaults to 200 pc, following Nelemans et al. (2004). Pass `hz=` to change it — as `0.2` (read as kpc) or `200 * u.pc`.
 

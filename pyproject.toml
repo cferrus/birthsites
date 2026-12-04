@@ -39,12 +39,3 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/cferrus/birthsites"
 Issues = "https://github.com/cferrus/birthsites/issues"
-
-# The modules live flat at the repository root, which is itself named
-# birthsites, so the wheel maps them into a birthsites/ package directory.
-# Add any new module to only-include or it will be left out of the wheel.
-[tool.hatch.build.targets.wheel]
-only-include = ["__init__.py", "core.py", "data.py", "plot.py", "sampling.py"]
-
-[tool.hatch.build.targets.wheel.sources]
-"" = "birthsites"

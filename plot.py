@@ -6,12 +6,11 @@ import astropy.units as u
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
+from scipy.integrate import trapezoid
 
 from .core import U_LENGTH
 from .data import R_MAX, SFR_t
 from .sampling import PositionSampler, R_SUN
-
-_trapz = getattr(np, "trapezoid", np.trapz)
 
 # Bare kpc copies of the module-level constants. Matplotlib does not accept
 # Quantities, and the model may report time in a unit other than the tabulated
@@ -193,7 +192,7 @@ class SFHPlotter:
 
         grid = np.linspace(0.0, _R_MAX, 2000)
         pdf = grid * self.model.sfr_disc(np.full_like(grid, T), grid).value
-        ax.plot(grid, pdf / _trapz(pdf, grid), lw=2,
+        ax.plot(grid, pdf / trapezoid(pdf, grid), lw=2,
                 label=r"$\propto R\,\Sigma(R)$")
 
         ax.set_xlabel("R [kpc]")

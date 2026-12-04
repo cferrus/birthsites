@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 from astropy import units as u
-
-_trapz = getattr(np, "trapezoid", np.trapz)  # numpy >= 2.0 renamed trapz
+from scipy.integrate import trapezoid
 
 # SFR_disc: (16, 13) grid. Axis 0 -> SFR_t (Myr), axis 1 -> SFR_R_disc (kpc).
 SFR_disc = np.array([
@@ -80,7 +79,7 @@ BULGE_FRAC[0] = BULGE_FRAC[1]          # t=0 node is 0/0
 # in use rather than a value frozen at import time.
 _R_FINE = np.linspace(0.0, SFR_R_disc[-1].value, 20001)
 DISC_INTEGRAL = np.ascontiguousarray([
-    _trapz(_R_FINE * np.interp(_R_FINE, SFR_R_disc.value, SFR_disc[i].value), _R_FINE)
+    trapezoid(_R_FINE * np.interp(_R_FINE, SFR_R_disc.value, SFR_disc[i].value), _R_FINE)
     for i in range(SFR_t.size)])
 
 # ----- time convention -----------------------------------------------------

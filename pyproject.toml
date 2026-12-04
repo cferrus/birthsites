@@ -7,7 +7,7 @@ name = "birthsites"
 version = "0.1.0"
 description = "Milky Way star formation history and birth-position sampling, after the Galactic model of Nelemans et al. (2004)."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
     { name = "Gijs Nelemans" },
     { name = "C. Melize Ferrus" },
@@ -24,9 +24,9 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Astronomy",
 ]
 dependencies = [
-    "numpy>=1.20",
-    "scipy>=1.7",
-    "astropy>=5.0",
+    "numpy>=2.2",
+    "scipy>=1.15",
+    "astropy>=6.1",
 ]
 
 [project.optional-dependencies]

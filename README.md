@@ -327,3 +327,7 @@ The tables in `birthsites.data` are reproduced from those works; this package ad
 ## Authors
 
 Gijs Nelemans and C. Melize Ferrus.
+
+## License
+
+BSD 3-Clause. See [`LICENSE`](LICENSE).

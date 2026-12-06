@@ -127,7 +127,7 @@ Spread a population of systems over the history in proportion to the SFR:
 
 ```python
 T_bin, mass_per_bin = sfh.adaptive_grouping_sfh_sampling(m1, m2, dt_myr=1.0)
-T = sfh.bin_to_T(T_bin, 1.0 * u.Myr)     # bin indices -> birth times
+T = sfh.bin_to_T(T_bin, 1.0 * u.Myr)     # bin indices -> bin-midpoint birth times
 ```
 
 The assignment is **mass-independent**: `m1` and `m2` are used only for per-bin mass bookkeeping and the tolerance report, never for the draw, so age and mass stay decoupled. The return value is a bin **index**, not a time — convert with `bin_to_T`, passing the same `dt` as a Quantity.
@@ -140,7 +140,7 @@ Three assignment schemes are available, all of them mass-unbiased. They differ o
 - **`stratified`** — exact per-bin counts, membership by uniform shuffle. Removes the occupancy fluctuation only, and is the cheapest of the three.
 - **`random`** — an independent inverse-CDF draw per system. Bin occupancies fluctuate multinomially, so per-bin mass scatters as `1/√(systems per bin)`. Use it when you want a genuine stochastic realisation of the SFH rather than a representation of it.
 
-Measured over the full 13,584-bin, 1 Myr grid. `corr` is the Pearson correlation between assigned bin and system mass; `KS` compares the mass distributions of the early and late halves of the history. Both stay at zero throughout — the accuracy is not bought with bias:
+Measured on the 1 Myr grid. `corr` is the Pearson correlation between assigned bin and system mass; `KS` compares the mass distributions of the early and late halves of the history. Both stay at zero throughout — the accuracy is not bought with bias:
 
 | systems | method | median per-bin error | bins >1% | corr(bin, mass) | KS early/late |
 |---:|---|---:|---:|---:|---:|
@@ -158,7 +158,7 @@ Measured over the full 13,584-bin, 1 Myr grid. `corr` is the Pearson correlation
 
 The floor is discreteness, not the algorithm. Below roughly one system per bin no scheme can match a bin's target, because a single binary already outweighs it — at 50,000 systems (3.7 per bin) even `mass_balanced` only reaches ~12%. Widen `dt_myr` if you need per-bin accuracy at small population sizes.
 
-`SFR_Granular(dt)` gives the SFR on an evenly spaced grid from Galaxy formation to today, with the spacing nudged so the grid ends exactly at the present day.
+Bins of width `dt` cover the whole tabulated history, Galaxy formation to the present day, with the width nudged so they tile it exactly. Each bin is weighted by the stellar mass formed in it, `bin_masses(dt)`, the exact integral of the SFR across the bin. `SFR_Granular(dt)` gives the SFR at the bin edges. `t_present` only sets the pivot for age conversions; it does not change the bins.
 
 ### Position sampling — `PositionSampler`
 

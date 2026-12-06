@@ -7,6 +7,10 @@ type: software
 authors:
   - family-names: Ferrus
     given-names: C. Melize
+  - family-names: Nelemans
+    given-names: Gijs
+license: BSD-3-Clause
+repository-code: "https://github.com/cferrus/birthsites"
 references:
   - type: article
     authors:

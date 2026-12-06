@@ -91,3 +91,14 @@ def test_assignment_follows_bin_masses(sfh):
     expected = n * expected / expected.sum()
     counts = np.bincount(T, minlength=expected.size)
     assert np.all(np.abs(counts - expected) <= 1)
+
+def test_bins_do_not_depend_on_time_unit():
+    myr = SFHBase(time_unit="Myr")
+    gyr = SFHBase(time_unit="Gyr")
+    # The same 1 Myr bins, written in each instance's own unit.
+    np.testing.assert_allclose(gyr.bin_masses(0.001).value, myr.bin_masses(1).value)
+    idx = np.arange(10)
+    np.testing.assert_allclose(
+        gyr.bin_to_T(idx, 0.001).to_value(u.Myr),
+        myr.bin_to_T(idx, 1).to_value(u.Myr),
+    )

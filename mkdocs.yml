@@ -1,0 +1,27 @@
+site_name: birthsites
+site_description: Star formation history and birth positions for the Milky Way
+repo_url: https://github.com/cferrus/birthsites
+repo_name: cferrus/birthsites
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Installation: install.md
+  - Basics: basics.md
+  - Star formation history: star-formation-history.md
+  - Positions: positions.md
+  - Plots: plots.md
+  - The model: model.md
+  - Development: development.md
+  - About: about.md
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences

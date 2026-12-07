@@ -19,3 +19,6 @@ venv/
 
 # Test cache
 .pytest_cache/
+
+# MkDocs build output
+site/

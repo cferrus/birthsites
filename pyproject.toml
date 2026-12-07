@@ -37,9 +37,11 @@ dev = [
     "birthsites[plotting]",
     "pytest>=7.0",
 ]
+docs = ["mkdocs-material>=9.5"]
 
 [project.urls]
 Homepage = "https://github.com/cferrus/birthsites"
+Documentation = "https://github.com/cferrus/birthsites/tree/main/docs"
 Issues = "https://github.com/cferrus/birthsites/issues"
 
 [tool.pytest.ini_options]

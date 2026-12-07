@@ -6,6 +6,7 @@ import pytest
 
 from birthsites import SFHBase
 
+m = np.full(2000, .6)
 
 @pytest.fixture
 def sfh():
@@ -35,3 +36,20 @@ def test_time_units_agree(sfh, unit, scale):
 def test_out_of_range_raises_without_clip():
     with pytest.raises(ValueError):
         SFHBase(clip=False).total_sfr(20000)
+
+
+def test_tolerance_scalar_sub_zero():
+    with pytest.raises(ValueError):
+        SFHBase().adaptive_grouping_sfh_sampling(m, m, tolerance = -1, dt_myr=100)
+
+def test_sub_one_tolerance_quantity_scalar(capsys):
+    SFHBase().adaptive_grouping_sfh_sampling(m, m, tolerance =.5*u.Msun, dt_myr=1000)
+    out = capsys.readouterr().out
+    assert "0.5 Msun" in out
+    assert "50.00% of target" not in out
+
+def test_sub_one_tolerance_quantity_uniform_array(capsys):
+    SFHBase().adaptive_grouping_sfh_sampling(m, m, tolerance=np.full(14, 0.5)*u.Msun, dt_myr=1000)
+    out = capsys.readouterr().out
+    assert "user-supplied per-bin" in out
+    assert "50.00% of target" not in out

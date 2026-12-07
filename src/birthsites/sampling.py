@@ -56,7 +56,7 @@ MODELS = {
 DEFAULT_MODEL = "nelemans04"
 
 R_SUN = 8.5 * u.kpc          # Galactocentric distance of the Sun
-SUN_HEIGHT = -0.03 * u.kpc   # Sun's height above the plane
+SUN_HEIGHT = 0.03 * u.kpc    # Sun's height above the plane (z = 30 pc)
 
 FRAMES = ("galactocentric", "heliocentric")
 SYSTEMS = ("cartesian", "cylindrical", "spherical")
@@ -117,11 +117,18 @@ class Positions:
         measured as ``atan2(y, x)``, height in kpc.
     spherical
         Galactocentric: ``(r, lon, lat)`` in kpc and degrees, with
-        ``lon = atan2(y, x)``. Heliocentric: ``(d, l, b)``, i.e. Galactic
-        longitude and latitude, where ``l`` increases toward negative x
-        measured from the direction of the Galactic centre. The heliocentric
-        case deliberately uses the astronomical convention rather than
-        ``atan2(y, x)``, because that is what a sky position means.
+        ``lon = atan2(y, x)``. Heliocentric: ``(d, l, b)``, Galactic
+        longitude and latitude as computed in Nelemans et al.'s Galaxy
+        model: ``l`` is measured from the direction of the Galactic centre,
+        increases toward negative x, and lies in ``(-180, 180]`` degrees;
+        ``b`` is positive above the plane (positive z).
+
+        This ``l`` runs opposite to the IAU Galactic longitude. Taking ``z``
+        toward the north Galactic pole, the IAU value is ``(-l) % 360``, and
+        ``b`` already agrees. The model is symmetric about the line from the
+        Sun to the Galactic centre, so both give statistically identical
+        skies; convert before comparing with real positions, catalogues or
+        ``astropy``.
 
     Parameters
     ----------
@@ -334,7 +341,9 @@ class PositionSampler(SFHBase):
         Disc scale height. Plain numbers are read as kpc, so pass
         ``200 * u.pc`` or ``0.2``. Defaults to the model's value.
     r_sun, sun_height : float or Quantity
-        Sun's Galactocentric radius and height above the plane.
+        Sun's Galactocentric radius and height above the plane. Plain numbers
+        are read as kpc. Defaults to 8.5 kpc and 30 pc, the Sun's position in
+        Nelemans et al.
     max_tries : int
         Safety cap on rejection-sampling rounds.
     """

@@ -442,6 +442,8 @@ class SFHBase:
                 0 < t < 1 -> that fraction of each bin's target mass
                 t >= 1    -> that absolute mass in Msun, same for every bin
                 array     -> per-bin absolute mass, length must match n_bins
+		Quantity  -> a Quantity is always an absolute mass, may it be 
+				scalar or per bin. 
             rng: numpy Generator for reproducibility. If None, the generator
                 belonging to self will be assigned.
             max_reported: how many offending bin indices to list in the report.
@@ -529,30 +531,47 @@ class SFHBase:
 
         n = len(values)
         n_bins = len(target)
-
-        tolerance = _value(tolerance, U_MASS)
         if tolerance is None:
             tolerance = target/ 100
             margin = "1% of target"
-        elif np.isscalar(tolerance):
-            if tolerance <= 0:
-                raise ValueError(
-                    f"tolerance must be positive, got {tolerance}."
-                )
-            if tolerance < 1:
-                margin = f"{tolerance:.2%} of target"
-                tolerance = target * float(tolerance)
+        elif isinstance(tolerance, u.Quantity):
+            tolerance = _value(tolerance, U_MASS)
+            if np.isscalar(tolerance):
+                if tolerance <= 0:
+                    raise ValueError(
+                        f"tolerance must be positive, got {tolerance}."
+                    )
+                else:
+                    margin = f"{tolerance:g} Msun"
+                    tolerance = np.full(n_bins, float(tolerance))
             else:
-                margin = f"{tolerance:g} Msun"
-                tolerance = np.full(n_bins, float(tolerance))
+                    tolerance = np.asarray(tolerance, dtype=np.float64)
+                    if tolerance.shape != target.shape:
+                        raise ValueError(
+                            f"tolerance has length {tolerance.size}, expected {n_bins} to "
+                            "match the number of time bins."
+                        )
+                    margin = "user-supplied per-bin tolerance"
         else:
-            tolerance = np.asarray(tolerance, dtype=np.float64)
-            if tolerance.shape != target.shape:
-                raise ValueError(
-                    f"tolerance has length {tolerance.size}, expected {n_bins} to "
-                    "match the number of time bins."
-                )
-            margin = "user-supplied per-bin tolerance"
+            if np.isscalar(tolerance):
+                if tolerance <= 0:
+                    raise ValueError(
+                        f"tolerance must be positive, got {tolerance}."
+                    )
+                elif tolerance < 1:
+                    margin = f"{tolerance:.2%} of target"
+                    tolerance = target * float(tolerance)
+                else:
+                    margin = f"{tolerance:g} Msun"
+                    tolerance = np.full(n_bins, float(tolerance))
+            else:
+                tolerance = np.asarray(tolerance, dtype=np.float64)
+                if tolerance.shape != target.shape:
+                    raise ValueError(
+                        f"tolerance has length {tolerance.size}, expected {n_bins} to "
+                        "match the number of time bins."
+                    )
+                margin = "user-supplied per-bin tolerance"
 
         # Birth-time probability per bin ∝ target (which is ∝ SFR * dt).
         # Only the SHAPE matters here — the mass normalisation in `target`

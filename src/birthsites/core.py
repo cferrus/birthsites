@@ -442,6 +442,8 @@ class SFHBase:
                 0 < t < 1 -> that fraction of each bin's target mass
                 t >= 1    -> that absolute mass in Msun, same for every bin
                 array     -> per-bin absolute mass, length must match n_bins
+		Quantity  -> a Quantity is always an absolute mass, may it be 
+				scalar or per bin. 
             rng: numpy Generator for reproducibility. If None, the generator
                 belonging to self will be assigned.
             max_reported: how many offending bin indices to list in the report.
@@ -532,10 +534,10 @@ class SFHBase:
         if tolerance is None:
             tolerance = target/ 100
             margin = "1% of target"
-        elif isinstance(tolerance, u.Quantity) or isinstance(tolerance[0],u.Quantity):
+        elif isinstance(tolerance, u.Quantity):
             tolerance = _value(tolerance, U_MASS)
             if np.isscalar(tolerance):
-                if np.tolerance <= 0:
+                if tolerance <= 0:
                     raise ValueError(
                         f"tolerance must be positive, got {tolerance}."
                     )
@@ -543,14 +545,13 @@ class SFHBase:
                     margin = f"{tolerance:g} Msun"
                     tolerance = np.full(n_bins, float(tolerance))
             else:
-                for i,k in ennumerate(tolerance):
-                    tolerance[i] = np.asarray(k, dtype=np.float64)
-                if tolerance.shape != target.shape:
-                    raise ValueError(
-                        f"tolerance has length {tolerance.size}, expected {n_bins} to "
-                        "match the number of time bins."
-                    )
-                margin = "user-supplied per-bin tolerance"
+                    tolerance = np.asarray(tolerance, dtype=np.float64)
+                    if tolerance.shape != target.shape:
+                        raise ValueError(
+                            f"tolerance has length {tolerance.size}, expected {n_bins} to "
+                            "match the number of time bins."
+                        )
+                    margin = "user-supplied per-bin tolerance"
         else:
             if np.isscalar(tolerance):
                 if tolerance <= 0:

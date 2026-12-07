@@ -9,8 +9,7 @@ from scipy.interpolate import RegularGridInterpolator
 
 from .data import (
     BULGE_FRAC, DISC_INTEGRAL, R_MAX, SFR_R_disc, SFR_disc, SFR_max, SFR_t,
-    SFR_tot, SFR_tot_bulge, SFR_tot_disc, SFR_tot_int, T_MAX, T_MIN,
-    T_PRESENT,
+    SFR_tot, SFR_tot_bulge, SFR_tot_disc, T_MAX, T_MIN, T_PRESENT,
 )
 
 # ---------------------------------------------------------------------------
@@ -52,7 +51,6 @@ _SFR_DISC = np.asarray(_value(SFR_disc, U_SFR_SURF), dtype=np.float64)
 _SFR_TOT = np.asarray(_value(SFR_tot, U_SFR), dtype=np.float64)
 _SFR_TOT_DISC = np.asarray(_value(SFR_tot_disc, U_SFR), dtype=np.float64)
 _SFR_TOT_BULGE = np.asarray(_value(SFR_tot_bulge, U_SFR), dtype=np.float64)
-_SFR_TOT_INT = np.asarray(_value(SFR_tot_int, U_MASS), dtype=np.float64)
 _SFR_MAX = np.asarray(_value(SFR_max, U_SFR_LIN), dtype=np.float64)
 _DISC_INTEGRAL = np.asarray(_value(DISC_INTEGRAL, U_SFR), dtype=np.float64)
 _BULGE_FRAC = np.asarray(_value(BULGE_FRAC, u.dimensionless_unscaled),
@@ -62,6 +60,30 @@ _T_MIN = float(_value(T_MIN, U_TIME))
 _T_MAX = float(_value(T_MAX, U_TIME))
 _T_PRESENT = float(_value(T_PRESENT, U_TIME))
 _R_MAX = float(_value(R_MAX, U_LENGTH))
+
+# Mass formed up to each table node: the exact integral of the piecewise-linear
+# total SFR that total_sfr interpolates. Matches the tabulated SFR_tot_int to
+# its four significant figures.
+_MASS_AT_NODES = np.concatenate((
+    [0.0],
+    np.cumsum(np.diff(_T_NODES) * 0.5 * (_SFR_TOT[1:] + _SFR_TOT[:-1])),
+))
+
+
+def _mass_formed(T) -> np.ndarray:
+    """Bare Msun formed from Galaxy formation up to bare-Myr ``T``.
+
+    Exact for the piecewise-linear SFR: the mass up to the node below ``T``,
+    plus a trapezoid from that node to ``T``, which is exact because the SFR
+    is linear in between. Consistent with :meth:`SFHBase.total_sfr` by
+    construction, unlike interpolating a table of cumulative masses.
+    """
+    T = np.clip(np.asarray(T, dtype=np.float64), _T_MIN, _T_MAX)
+    k = np.clip(np.searchsorted(_T_NODES, T, side="right") - 1,
+                0, _T_NODES.size - 2)
+    sfr_T = np.interp(T, _T_NODES, _SFR_TOT)
+    return _MASS_AT_NODES[k] + (T - _T_NODES[k]) * 0.5 * (_SFR_TOT[k] + sfr_T)
+
 
 # Accepted spellings -> (Myr per unit, canonical name for labels and messages).
 # Keys are lowercase; _resolve_time_unit lowercases the input before lookup,
@@ -153,8 +175,10 @@ class SFHBase:
         Clip out-of-range T to the grid edges instead of raising.
     t_present : float or Quantity, optional
         Age of the Galaxy, read in ``time_unit`` unless it carries its own
-        unit, used as the pivot for age conversions. Defaults to 13583 Myr
-        converted into ``time_unit``.
+        unit. Used only as the pivot for age conversions (:meth:`age_at`,
+        :meth:`T_from_age`); birth-time binning always covers the whole
+        tabulated history. Defaults to 13583 Myr converted into
+        ``time_unit``.
     time_unit : str, default "Myr"
         Unit in which plain-number ``T`` values are supplied and returned.
         One of 'yr', 'kyr', 'Myr', 'Gyr', or an astropy time unit.
@@ -326,30 +350,69 @@ class SFHBase:
 
     # -- birth-time sampling ------------------------------------------------
 
-    def SFR_Granular(self, dt=1.0) -> u.Quantity:
-        """SFR on an evenly spaced grid from Galaxy formation to today.
+    def _bin_grid(self, dt) -> tuple[float, int]:
+        """Bin width in Myr and number of bins for ``dt`` in ``time_unit``.
 
-        ``dt`` is a bin width in this instance's ``time_unit``. The grid always
-        ends exactly at the present day, so if ``dt`` does not divide the
-        history evenly the spacing is nudged to the nearest width that does.
-        Returns SFR in Msun per ``time_unit`` at each grid point.
+        The bins tile the tabulated history, Galaxy formation to the present
+        day, exactly: a ``dt`` that does not divide it evenly is nudged to the
+        nearest width that does. Every method that bins the history goes
+        through here, so they all agree on where the bins are.
         """
         step = float(_value(dt, u.Unit(self.time_unit))) * self._myr_per_unit
-        n = int(round(self._t_present_myr / step)) + 1
-        grid = np.linspace(0.0, self._t_present_myr, n)
-        return (np.interp(grid, _T_NODES, _SFR_TOT) * U_SFR).to(self.unit_sfr)
+        if not np.isfinite(step) or step <= 0.0:
+            raise ValueError(f"dt must be positive and finite, got {dt!r}.")
+        span = _T_MAX - _T_MIN
+        n_bins = int(round(span / step))
+        if n_bins < 1:
+            raise ValueError(
+                f"dt = {dt!r} is longer than the whole history "
+                f"({span / self._myr_per_unit:g} {self.time_unit})."
+            )
+        return span / n_bins, n_bins
+
+    def SFR_Granular(self, dt=1.0) -> u.Quantity:
+        """SFR at the edges of evenly spaced bins covering the whole history.
+
+        ``dt`` is a bin width in this instance's ``time_unit``. The bins run
+        from Galaxy formation to the present day; if ``dt`` does not divide
+        that evenly, the width is nudged to the nearest one that does. Returns
+        the SFR in Msun per ``time_unit`` at the ``n_bins + 1`` bin edges.
+
+        These are point values of a rate. To weight bins by the mass formed in
+        them, use :meth:`bin_masses`, which integrates the SFR across each bin.
+        """
+        _, n_bins = self._bin_grid(dt)
+        edges = np.linspace(_T_MIN, _T_MAX, n_bins + 1)
+        return (np.interp(edges, _T_NODES, _SFR_TOT) * U_SFR).to(self.unit_sfr)
+
+    def bin_masses(self, dt=1.0) -> u.Quantity:
+        """Stellar mass formed in each bin of width ``dt``, in Msun.
+
+        Bin ``b`` spans ``[b * step, (b + 1) * step)`` after Galaxy formation,
+        where ``step`` is ``dt`` nudged to tile the history (see
+        :meth:`SFR_Granular`). Each value is the exact integral of the total
+        SFR across its bin, so the bins sum to ``cumulative_mass`` at the
+        present day.
+        """
+        _, n_bins = self._bin_grid(dt)
+        edges = np.linspace(_T_MIN, _T_MAX, n_bins + 1)
+        return np.diff(_mass_formed(edges)) * U_MASS
 
     def bin_to_T(self, bin_idx, dt=1.0) -> u.Quantity:
-        """Convert bin indices to birth times in this instance's unit.
+        """Birth time at the middle of each bin, in this instance's unit.
 
-        Pass the same ``dt`` used for the draw. The true spacing is recomputed
-        here rather than assumed, so a ``dt`` that doesn't divide the history
-        evenly still round-trips.
+        Pass the same ``dt`` used for the draw, in ``time_unit`` or as a
+        Quantity. Bin ``b`` spans ``[b * step, (b + 1) * step)``, so this
+        returns ``(b + 0.5) * step``. Using the midpoint rather than an edge
+        avoids shifting every birth time by half a bin.
         """
-        step = float(_value(dt, u.Unit(self.time_unit))) * self._myr_per_unit
-        n = int(round(self._t_present_myr / step)) + 1
-        return self._to_user(np.asarray(bin_idx, dtype=np.float64)
-                             * self._t_present_myr / (n - 1))
+        step, n_bins = self._bin_grid(dt)
+        idx = np.asarray(bin_idx, dtype=np.float64)
+        if np.any(idx < 0) or np.any(idx > n_bins - 1):
+            raise ValueError(
+                f"bin indices must lie in [0, {n_bins - 1}] for this dt."
+            )
+        return self._to_user(_T_MIN + (idx + 0.5) * step)
 
     def adaptive_grouping_sfh_sampling(
         self,
@@ -363,9 +426,10 @@ class SFHBase:
         method: str = "mass_balanced",
     ) -> tuple[NDArray, u.Quantity]:
         """
-        Assign each system to a time bin by independent inverse-CDF sampling from
-        the SFH-shaped target distribution. Mass-INDEPENDENT (no LPT sorting), so
-        age and mass are decoupled — matching an unbiased SFH birth-time draw.
+        Assign each system to a birth-time bin, so that the population's mass
+        is spread over the history in proportion to the mass the SFH forms in
+        each bin. No method correlates a system's mass with its birth time;
+        see ``method`` for how they differ.
 
         Args:
             primary_array, secondary_array: system mass components (combined as
@@ -378,11 +442,14 @@ class SFHBase:
                 0 < t < 1 -> that fraction of each bin's target mass
                 t >= 1    -> that absolute mass in Msun, same for every bin
                 array     -> per-bin absolute mass, length must match n_bins
+		Quantity  -> a Quantity is always an absolute mass, may it be 
+				scalar or per bin. 
             rng: numpy Generator for reproducibility. If None, the generator
                 belonging to self will be assigned.
             max_reported: how many offending bin indices to list in the report.
             dt_myr: bin width, in Myr regardless of time_unit. A Quantity is
-                honoured as given.
+                honoured as given. Nudged so the bins tile the history
+                exactly; see bin_masses.
             method: how systems are assigned to bins. All three are
                 mass-unbiased -- none of them correlates mass with birth time
                 -- and they differ only in how much sampling scatter is left
@@ -412,9 +479,10 @@ class SFHBase:
 
         Returns:
             T: bin INDEX per system (array of ints), NOT a time and carrying no
-                unit. Bin b spans [b*dt_myr, (b+1)*dt_myr) Myr after Galaxy
-                formation. Convert with bin_to_T(T, dt_myr * u.Myr) to get
-                birth times in this instance's unit and convention -- pass the
+                unit. Bin b spans [b*step, (b+1)*step) Myr after Galaxy
+                formation, where step is dt_myr nudged to tile the history.
+                Convert with bin_to_T(T, dt_myr * u.Myr) to get each bin's
+                midpoint birth time in this instance's unit. Pass the
                 Quantity, since bin_to_T reads a plain number in time_unit.
             total_mass: realized mass per bin, as a Quantity in Msun.
         """
@@ -450,47 +518,60 @@ class SFHBase:
                 "over the star formation history."
             )
 
-        # dt_myr is in Myr by definition, but SFR_Granular reads its argument
-        # in time_unit, so convert before handing it over. Without this a Gyr
+        # dt_myr is in Myr by definition, but bin_masses reads its argument in
+        # time_unit, so convert before handing it over. Without this a Gyr
         # instance would silently bin the history by Gyr instead of Myr.
         step_myr = float(_value(dt_myr, U_TIME))
         if not np.isfinite(step_myr) or step_myr <= 0.0:
             raise ValueError(f"dt_myr must be positive, got {dt_myr!r}.")
-        # Mass formed per bin, rescaled so the bins sum to this population's
-        # total. SFR_Granular reports Msun per time_unit; taking it in Msun/Myr
-        # means multiplying by step_myr gives a mass.
-        target = np.asarray(
-            self.SFR_Granular(step_myr / self._myr_per_unit).to_value(U_SFR)
-            * step_myr
-            / (_SFR_TOT_INT[-1] / system_mass),
-            dtype=np.float64)
+        # Mass formed in each bin, rescaled so the bins sum to this
+        # population's total.
+        formed = self.bin_masses(step_myr / self._myr_per_unit).to_value(U_MASS)
+        target = formed * (system_mass / formed.sum())
 
         n = len(values)
         n_bins = len(target)
-
-        tolerance = _value(tolerance, U_MASS)
         if tolerance is None:
             tolerance = target/ 100
             margin = "1% of target"
-        elif np.isscalar(tolerance):
-            if tolerance <= 0:
-                raise ValueError(
-                    f"tolerance must be positive, got {tolerance}."
-                )
-            if tolerance < 1:
-                margin = f"{tolerance:.2%} of target"
-                tolerance = target * float(tolerance)
+        elif isinstance(tolerance, u.Quantity):
+            tolerance = _value(tolerance, U_MASS)
+            if np.isscalar(tolerance):
+                if tolerance <= 0:
+                    raise ValueError(
+                        f"tolerance must be positive, got {tolerance}."
+                    )
+                else:
+                    margin = f"{tolerance:g} Msun"
+                    tolerance = np.full(n_bins, float(tolerance))
             else:
-                margin = f"{tolerance:g} Msun"
-                tolerance = np.full(n_bins, float(tolerance))
+                    tolerance = np.asarray(tolerance, dtype=np.float64)
+                    if tolerance.shape != target.shape:
+                        raise ValueError(
+                            f"tolerance has length {tolerance.size}, expected {n_bins} to "
+                            "match the number of time bins."
+                        )
+                    margin = "user-supplied per-bin tolerance"
         else:
-            tolerance = np.asarray(tolerance, dtype=np.float64)
-            if tolerance.shape != target.shape:
-                raise ValueError(
-                    f"tolerance has length {tolerance.size}, expected {n_bins} to "
-                    "match the number of time bins."
-                )
-            margin = "user-supplied per-bin tolerance"
+            if np.isscalar(tolerance):
+                if tolerance <= 0:
+                    raise ValueError(
+                        f"tolerance must be positive, got {tolerance}."
+                    )
+                elif tolerance < 1:
+                    margin = f"{tolerance:.2%} of target"
+                    tolerance = target * float(tolerance)
+                else:
+                    margin = f"{tolerance:g} Msun"
+                    tolerance = np.full(n_bins, float(tolerance))
+            else:
+                tolerance = np.asarray(tolerance, dtype=np.float64)
+                if tolerance.shape != target.shape:
+                    raise ValueError(
+                        f"tolerance has length {tolerance.size}, expected {n_bins} to "
+                        "match the number of time bins."
+                    )
+                margin = "user-supplied per-bin tolerance"
 
         # Birth-time probability per bin ∝ target (which is ∝ SFR * dt).
         # Only the SHAPE matters here — the mass normalisation in `target`
@@ -616,10 +697,11 @@ class SFHBase:
     def cumulative_mass(self, T) -> u.Quantity:
         """Stellar mass formed up to T, in Msun.
 
-        A mass rather than a rate, so it is unaffected by the SFR unit
+        The exact integral of :meth:`total_sfr` from Galaxy formation to
+        ``T``. A mass rather than a rate, so it is unaffected by the SFR unit
         convention.
         """
-        return np.interp(self._as_T(T), _T_NODES, _SFR_TOT_INT) * U_MASS
+        return _mass_formed(self._as_T(T)) * U_MASS
 
     def sfr_max(self, T) -> u.Quantity:
         """Rejection envelope at T, in Msun per time_unit per kpc.

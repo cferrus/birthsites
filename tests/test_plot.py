@@ -22,13 +22,28 @@ def make_plotter(**kwargs):
     return SFHPlotter(PositionSampler(rng=np.random.default_rng(3), **kwargs))
 
 
-def test_quantity_T_is_converted_not_misread():
+@pytest.mark.parametrize("method", ["face_on", "edge_on", "sky_map", "summary"])
+def test_quantity_T_is_converted_not_misread_fig(method):
     # Regression: the unit was stripped, so 13 Gyr on a Myr model was sampled
     # at 13 Myr. Same seed, same birth time: the two maps must be identical.
-    plain = make_plotter().face_on(T=13000.0, n=2000)
-    quantity = make_plotter().face_on(T=13 * u.Gyr, n=2000)
+    plain = getattr(make_plotter(), method)(T=13000.0, n=2000)
+    quantity = getattr(make_plotter(), method)(T=13 * u.Gyr, n=2000)
+    if method == "summary":
+        plain, quantity = plain.axes[0], quantity.axes[0]
+    np.testing.assert_array_equal( 
+    plain.collections[0].get_array(), quantity.collections[0].get_array()
+    )
+
+
+@pytest.mark.parametrize("method", ["radial_distribution", "distance_distribution"])
+def test_quantity_T_is_converted_not_misread_hist(method):
+    # Similar test to the one directly above, but for the functions that output hist
+    # as opposed to figures. 
+    plain = getattr(make_plotter(), method)(T=13000.0, n=2000)
+    quantity = getattr(make_plotter(), method)(T=13 * u.Gyr, n=2000)
     np.testing.assert_array_equal(
-        plain.collections[0].get_array(), quantity.collections[0].get_array()
+        [bar.get_height() for bar in plain.patches],
+        [bar.get_height() for bar in quantity.patches],
     )
 
 

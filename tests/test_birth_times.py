@@ -40,8 +40,8 @@ def test_bin_masses_sum_to_total_formed(sfh, dt):
 
 
 def test_first_bin_gets_its_mass(sfh):
-    # Regression: weighting bins by the SFR at their left edge gave the first
-    # bin no mass at all, since the SFR is zero at Galaxy formation.
+    # Before the fix, bins were weighted by the SFR at their left edge, which
+    # gave the first bin no mass, since the SFR is zero at Galaxy formation.
     masses = sfh.bin_masses(1000)
     step = HISTORY_MYR / masses.size
     assert masses[0].value > 0
@@ -57,7 +57,7 @@ def test_bin_to_T_gives_midpoints_inside_history(sfh):
 
 
 def test_t_present_does_not_truncate_history(sfh):
-    # Regression: the bins used to stop at t_present instead of the present day.
+    # Before the fix, the bins stopped at t_present instead of the present day.
     early = SFHBase(t_present=13000)
     np.testing.assert_array_equal(early.bin_masses(1.0).value, sfh.bin_masses(1.0).value)
 

@@ -37,12 +37,21 @@ sfh.total_sfr(8000 * u.Myr)   # the same
 
 Every method returns an `astropy` Quantity. Use `.to_value(unit)` to get plain numbers.
 
-## Reproducibility
+## Random numbers
 
-All randomness comes from the object's `rng`. Pass a seeded generator to make results repeatable.
+birthsites is seeded by default. An object created without `rng` starts from the fixed seed 725. Each run of a script then gives the same results, and two default objects give identical draws.
+
+Pass your own generator to change this.
 
 ```python
-sampler = PositionSampler(rng=np.random.default_rng(42))
+sampler = PositionSampler(rng=np.random.default_rng(1234))   # a different fixed seed
+sampler = PositionSampler(rng=np.random.default_rng())       # new draws every run
 ```
 
-Without `rng`, every object starts from the same fixed seed, so two default objects give identical draws. Pass your own generator if you need independent samples.
+To keep several objects independent of each other, give them one shared generator. Each object then continues the same stream instead of repeating it.
+
+```python
+rng = np.random.default_rng(1234)
+sfh = SFHBase(rng=rng)
+sampler = PositionSampler(rng=rng)
+```

@@ -52,6 +52,15 @@ R, phi, z = pos.cylindrical()    # kpc, rad, kpc
 
 Every method accepts a single value or an array and returns an array, of length 1 for a single value.
 
+## Random numbers
+
+birthsites is seeded by default. An object created without `rng` starts from the fixed seed 725, so each run of a script gives the same results. Pass your own generator to change this.
+
+```python
+sampler = PositionSampler(rng=np.random.default_rng(1234))   # a different fixed seed
+sampler = PositionSampler(rng=np.random.default_rng())       # new draws every run
+```
+
 ## Birth time `T`
 
 `T` is the time since the Galaxy formed, in Myr by default. It counts forward, so it is the reverse of a star's age.
@@ -219,16 +228,6 @@ The Galaxy's geometry comes from a model registry, `birthsites.sampling.MODELS`.
 | `korol19` | Not set | Not set | Placeholder, needs `bulge_scale` and `hz` |
 
 `bulge_scale` is the `a` in `exp(-(r/a)²)`, not the Gaussian sigma. The sigma along each axis is `a / √2`, available as `sampler.bulge_sigma`.
-
-## Reproducibility
-
-All randomness comes from the object's `rng`. Pass a seeded generator to make results repeatable.
-
-```python
-sampler = PositionSampler(rng=np.random.default_rng(42))
-```
-
-Without `rng`, every object starts from the same fixed seed, so two default objects give identical draws. Pass your own generator if you need independent samples.
 
 ## Limitations
 

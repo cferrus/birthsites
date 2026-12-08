@@ -170,7 +170,10 @@ class SFHBase:
     Parameters
     ----------
     rng : np.random.Generator, optional
-        Supply your own generator to share state with a wider pipeline.
+        Source of all random draws. Defaults to ``np.random.default_rng(725)``,
+        so results repeat from run to run and two default objects give
+        identical draws. Pass ``np.random.default_rng()`` for new draws each
+        run, or share one generator with a wider pipeline.
     clip : bool, default True
         Clip out-of-range T to the grid edges instead of raising.
     t_present : float or Quantity, optional
@@ -444,8 +447,8 @@ class SFHBase:
                 array     -> per-bin absolute mass, length must match n_bins
 		Quantity  -> a Quantity is always an absolute mass, may it be 
 				scalar or per bin. 
-            rng: numpy Generator for reproducibility. If None, the generator
-                belonging to self will be assigned.
+            rng: numpy Generator for reproducibility. If None, the object's
+                own ``rng`` is used, which is seeded with 725 by default.
             max_reported: how many offending bin indices to list in the report.
             dt_myr: bin width, in Myr regardless of time_unit. A Quantity is
                 honoured as given. Nudged so the bins tile the history

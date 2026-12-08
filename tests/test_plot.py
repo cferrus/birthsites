@@ -31,15 +31,15 @@ def test_quantity_T_is_converted_not_misread_fig(method):
     quantity = getattr(make_plotter(), method)(T=13 * u.Gyr, n=2000)
     if method == "summary":
         plain, quantity = plain.axes[0], quantity.axes[0]
-    np.testing.assert_array_equal( 
+    np.testing.assert_array_equal(
     plain.collections[0].get_array(), quantity.collections[0].get_array()
     )
 
 
 @pytest.mark.parametrize("method", ["radial_distribution", "distance_distribution"])
 def test_quantity_T_is_converted_not_misread_hist(method):
-    # Similar test to the one directly above, but for the functions that output hist
-    # as opposed to figures. 
+    # Same check as above. These plots draw histogram bars instead of a
+    # colour map, so compare the bar heights.
     plain = getattr(make_plotter(), method)(T=13000.0, n=2000)
     quantity = getattr(make_plotter(), method)(T=13 * u.Gyr, n=2000)
     np.testing.assert_array_equal(

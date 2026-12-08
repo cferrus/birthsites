@@ -32,7 +32,7 @@ def test_quantity_T_is_converted_not_misread_fig(method):
     if method == "summary":
         plain, quantity = plain.axes[0], quantity.axes[0]
     np.testing.assert_array_equal(
-    plain.collections[0].get_array(), quantity.collections[0].get_array()
+        plain.collections[0].get_array(), quantity.collections[0].get_array()
     )
 
 

@@ -24,8 +24,9 @@ def make_plotter(**kwargs):
 
 @pytest.mark.parametrize("method", ["face_on", "edge_on", "sky_map", "summary"])
 def test_quantity_T_is_converted_not_misread_fig(method):
-    # Regression: the unit was stripped, so 13 Gyr on a Myr model was sampled
-    # at 13 Myr. Same seed, same birth time: the two maps must be identical.
+    # Before the fix, the unit was stripped, so 13 Gyr on a Myr model was
+    # sampled at 13 Myr. Same seed and same birth time, so the two maps must
+    # be identical.
     plain = getattr(make_plotter(), method)(T=13000.0, n=2000)
     quantity = getattr(make_plotter(), method)(T=13 * u.Gyr, n=2000)
     if method == "summary":
@@ -49,7 +50,8 @@ def test_quantity_T_is_converted_not_misread_hist(method):
 
 @pytest.mark.parametrize("method", ["radial_distribution", "summary"])
 def test_quantity_T_accepted(method):
-    # Regression: these called float(T), which raises on a Quantity with units.
+    # Before the fix, these called float(T), which fails on a Quantity
+    # with units.
     getattr(make_plotter(), method)(8 * u.Gyr, n=2000)
 
 

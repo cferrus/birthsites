@@ -200,7 +200,7 @@ pos.get(frame, system)   # any pair
 pos.as_dict(frame, system)
 ```
 
-`frame` is `"galactocentric"` (origin at the Galactic centre) or `"heliocentric"` (origin at the Sun, axes parallel). Heliocentric spherical is `(d, l, b)`, computed as in Nelemans et al.'s Galaxy model: `l` is measured from the direction of the Galactic centre, increases toward `-x` and is returned in `(-180°, 180°]`; `b` is positive toward +z. This `l` runs opposite to the IAU Galactic longitude: the IAU value is `(-l) % 360`, and `b` already agrees. The model is symmetric, so the two give statistically identical skies, but convert before comparing with real positions, catalogues or `astropy`.
+`frame` is `"galactocentric"` (origin at the Galactic centre) or `"heliocentric"` (origin at the Sun, axes parallel). Heliocentric spherical is `(d, l, b)`, computed as in Nelemans et al.'s Galaxy model: `l` is measured from the direction of the Galactic centre, increases toward `-x` and is returned in `(-180°, 180°]`; `b` is positive for points above the Sun (larger `z`). This `l` runs opposite to the IAU Galactic longitude: the IAU value is `(-l) % 360`, and `b` already agrees. The model is symmetric, so the two give statistically identical skies, but convert before comparing with real positions, catalogues or `astropy`.
 
 The bulge/disc mask travels with the coordinates it describes, so it can never drift out of sync:
 

@@ -34,21 +34,31 @@ pip install -e ".[dev]"
 
 ```python
 import numpy as np
-import astropy.units as u
-from birthsites import PositionSampler, SFHBase
+from birthsites import PositionSampler
 
 sampler = PositionSampler(rng=np.random.default_rng(42))
 
 # One system born 8 Gyr after the Galaxy formed
 pos = sampler.sample_positions(8000)
 x, y, z = pos.cartesian()        # kpc
+print(x, y, z)
+# [0.9266472] kpc [-13.21754998] kpc [0.36894089] kpc
 
-# A million systems with random birth times
+# A million systems with random birth times. There is no star formation
+# at T = 0, so start at the table's first non-zero time, 12 Myr.
 T = sampler.rng.uniform(12, 13583, 1_000_000)
 pos = sampler.sample_positions(T)
 l, b, d = pos.sky()              # deg, deg, kpc
 R, phi, z = pos.cylindrical()    # kpc, rad, kpc
+print(l[:3], b[:3], d[:3])
+# [-178.784296  6.94619792  54.87363347] deg [-0.1735132  1.14192263  -0.98690094] deg
+# [5.14749127  13.32063943  9.29280039] kpc
+print(R[:3], phi[:3], z[:3])
+# [13.646746  4.98746933  8.22779328] kpc [1.56279353  -1.89962817  2.74820337] rad
+# [-0.04558852  0.23546689  -0.19005751] kpc
 ```
+
+The outputs above are from NumPy 2.x; the last digits may differ between versions.
 
 Every method accepts a single value or an array and returns an array, of length 1 for a single value.
 

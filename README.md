@@ -200,7 +200,7 @@ pos.get(frame, system)   # any pair
 pos.as_dict(frame, system)
 ```
 
-`frame` is `"galactocentric"` (origin at the Galactic centre) or `"heliocentric"` (origin at the Sun, axes parallel). Heliocentric spherical is `(d, l, b)`, computed as in Nelemans et al.'s Galaxy model: `l` is measured from the direction of the Galactic centre, increases toward `-x` and is returned in `(-180°, 180°]`; `b` is positive above the plane. This `l` runs opposite to the IAU Galactic longitude: the IAU value is `(-l) % 360`, and `b` already agrees. The model is symmetric, so the two give statistically identical skies, but convert before comparing with real positions, catalogues or `astropy`.
+`frame` is `"galactocentric"` (origin at the Galactic centre) or `"heliocentric"` (origin at the Sun, axes parallel). Heliocentric spherical is `(d, l, b)`, computed as in Nelemans et al.'s Galaxy model: `l` is measured from the direction of the Galactic centre, increases toward `-x` and is returned in `(-180°, 180°]`; `b` is positive toward +z. This `l` runs opposite to the IAU Galactic longitude: the IAU value is `(-l) % 360`, and `b` already agrees. The model is symmetric, so the two give statistically identical skies, but convert before comparing with real positions, catalogues or `astropy`.
 
 The bulge/disc mask travels with the coordinates it describes, so it can never drift out of sync:
 
@@ -291,7 +291,7 @@ Note that the **default is a fixed seed** (`default_rng(725)`), not fresh entrop
 
 ## Model details and caveats
 
-**Coordinates.** `x`, `y`, `z` are Galactocentric in kpc. The Sun sits at `(0, 8.5, 0.03)` kpc by default, i.e. 8.5 kpc from the centre and 30 pc above the plane, as in Nelemans et al.; both `r_sun` and `sun_height` are keyword arguments and are carried on the `Positions` object, so a converted sky position always uses the same Sun the sample was drawn with. `sky_map` plots with `l` increasing leftward by default (`galactic_orientation=True`), matching the astronomical convention rather than matplotlib's.
+**Coordinates.** `x`, `y`, `z` are Galactocentric in kpc. The Sun sits at `(0, 8.5, -0.03)` kpc by default, i.e. 8.5 kpc from the centre and 30 pc below the plane, as in Nelemans, Yungelson & Portegies Zwart (2001, A&A 375, 890); both `r_sun` and `sun_height` are keyword arguments and are carried on the `Positions` object, so a converted sky position always uses the same Sun the sample was drawn with. `sky_map` plots with `l` increasing leftward by default (`galactic_orientation=True`), matching the astronomical convention rather than matplotlib's.
 
 **Disc scale height.** Defaults to 200 pc, following Nelemans et al. (2004). Pass `hz=` to change it — as `0.2` (read as kpc) or `200 * u.pc`.
 

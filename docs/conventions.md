@@ -1,4 +1,4 @@
-# Basics
+# Conventions
 
 ## Birth time `T`
 

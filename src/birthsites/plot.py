@@ -82,6 +82,26 @@ class SFHPlotter:
         secax.set_xlabel(self._age_label)
         return secax
 
+    def _T_values(self, T) -> np.ndarray:
+        """Bare 1-D ``T`` in the model's ``time_unit``.
+
+        A Quantity is converted rather than stripped, so ``13 * u.Gyr`` means
+        13 Gyr whatever unit the model works in. Plain numbers are read in
+        the model's ``time_unit``, as everywhere else in the package.
+        """
+        if isinstance(T, u.Quantity):
+            T = T.to_value(self.model.unit_time)
+        return np.atleast_1d(np.asarray(T, dtype=np.float64)).ravel()
+
+    def _single_T(self, T) -> float:
+        """One birth time as a bare float in the model's ``time_unit``."""
+        values = self._T_values(T)
+        if values.size != 1:
+            raise ValueError(
+                f"Expected a single birth time, got {values.size} values."
+            )
+        return float(values[0])
+
     def _xyz(self, T, n, xyz):
         """Bare kpc ``(x, y, z)``, sampling ``n`` systems at ``T`` if needed.
 
@@ -98,7 +118,7 @@ class SFHPlotter:
             )
         if T is None:
             raise ValueError("Provide either T (with n) or precomputed xyz.")
-        T = np.atleast_1d(np.asarray(T, dtype=np.float64)).ravel()
+        T = self._T_values(T)
         if T.size == 1:
             T = np.repeat(T, n)
         pos = self._sampler().sample_positions(T)
@@ -113,9 +133,10 @@ class SFHPlotter:
 
     def _T_title(self, T):
         """Title fragment naming both the birth time and the resulting age."""
+        T = self._single_T(T)
         unit = self.model.time_unit
         age = float(np.atleast_1d(self.model.age_at(T).value)[0])
-        return f"T = {float(T):g} {unit} (age {age:g} {unit})"
+        return f"T = {T:g} {unit} (age {age:g} {unit})"
 
     def _sfr_label(self, unit) -> str:
         return f"SFR [{unit.to_string('latex_inline')}]"
@@ -186,7 +207,8 @@ class SFHPlotter:
         """Sampled disc radii against the analytic p(R|T) ~ R*Sigma(R,T)."""
         ax = self._ax(ax)
         sampler = self._sampler()
-        R = sampler.sample_radius(np.repeat(float(T), n)).to_value(U_LENGTH)
+        T = self._single_T(T)
+        R = sampler.sample_radius(np.repeat(T, n)).to_value(U_LENGTH)
         ax.hist(R, bins=bins, range=(0.0, _R_MAX), density=True,
                 alpha=0.5, label="sampled", **kw)
 
@@ -319,7 +341,8 @@ class SFHPlotter:
 
     def summary(self, T, n=200_000, figsize=(13, 10)):
         """Four-panel overview of a population born at time ``T``."""
-        T_arr = np.repeat(float(T), n)
+        T = self._single_T(T)
+        T_arr = np.repeat(T, n)
         xyz = tuple(c.to_value(U_LENGTH)
                     for c in self._sampler().sample_xyz(T_arr))
 

@@ -49,8 +49,8 @@ l, b, d = sampler.to_galactic(x, y, z)    # also works for positions from elsewh
 
 ## Sky coordinates
 
-The Sun sits at (x, y, z) = (0, 8.5, 0.03) kpc, 30 pc above the plane as in Nelemans et al. Change it with `r_sun` and `sun_height`.
+The Sun sits at (x, y, z) = (0, 8.5, -0.03) kpc, 30 pc below the plane as in Nelemans, Yungelson & Portegies Zwart (2001, A&A 375, 890). Change it with `r_sun` and `sun_height`.
 
-Galactic longitude `l` and latitude `b` are computed as in Nelemans et al.'s code. `l` is measured from the direction of the Galactic centre, increases toward negative x and lies between -180° and 180°. `b` is positive above the plane.
+Galactic longitude `l` and latitude `b` are computed as in Nelemans et al.'s code. `l` is measured from the direction of the Galactic centre, increases toward negative x and lies between -180° and 180°. `b` is positive for points above the Sun (larger z).
 
 This `l` runs opposite to the IAU Galactic longitude. The IAU value is `(-l) % 360`, and `b` already matches. For this symmetric model both give statistically identical skies, but convert `l` before comparing with real catalogues or `astropy`.

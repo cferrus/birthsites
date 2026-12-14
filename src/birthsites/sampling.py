@@ -56,7 +56,9 @@ MODELS = {
 DEFAULT_MODEL = "nelemans04"
 
 R_SUN = 8.5 * u.kpc          # Galactocentric distance of the Sun
-SUN_HEIGHT = 0.03 * u.kpc    # Sun's height above the plane (z = 30 pc)
+# Sun's position from Nelemans, Yungelson & Portegies Zwart (2001), A&A 375,
+# 890, Sect. 4.1. Nelemans et al. (2004) do not give one.
+SUN_HEIGHT = -0.03 * u.kpc   # 30 pc below the plane
 
 FRAMES = ("galactocentric", "heliocentric")
 SYSTEMS = ("cartesian", "cylindrical", "spherical")
@@ -121,7 +123,7 @@ class Positions:
         longitude and latitude as computed in Nelemans et al.'s Galaxy
         model: ``l`` is measured from the direction of the Galactic centre,
         increases toward negative x, and lies in ``(-180, 180]`` degrees;
-        ``b`` is positive above the plane (positive z).
+        ``b`` is positive for points above the Sun (larger z).
 
         This ``l`` runs opposite to the IAU Galactic longitude. Taking ``z``
         toward the north Galactic pole, the IAU value is ``(-l) % 360``, and
@@ -135,8 +137,8 @@ class Positions:
     x, y, z : array_like or Quantity
         Galactocentric Cartesian components. Plain numbers are read as kpc.
     r_sun, sun_height : float or Quantity
-        Sun's Galactocentric radius and height above the plane. Plain numbers
-        are read as kpc.
+        Sun's distance from the Galactic centre and its height z, negative
+        below the plane. Plain numbers are read as kpc.
     in_bulge : array_like of bool, optional
         Which systems came from the bulge. Carried alongside the coordinates
         so it can never drift from the positions it describes; see
@@ -341,9 +343,10 @@ class PositionSampler(SFHBase):
         Disc scale height. Plain numbers are read as kpc, so pass
         ``200 * u.pc`` or ``0.2``. Defaults to the model's value.
     r_sun, sun_height : float or Quantity
-        Sun's Galactocentric radius and height above the plane. Plain numbers
-        are read as kpc. Defaults to 8.5 kpc and 30 pc, the Sun's position in
-        Nelemans et al.
+        Sun's distance from the Galactic centre and its height z, negative
+        below the plane. Plain numbers are read as kpc. Defaults to 8.5 kpc
+        and -30 pc, as in Nelemans, Yungelson & Portegies Zwart (2001),
+        A&A 375, 890.
     max_tries : int
         Safety cap on rejection-sampling rounds.
     """

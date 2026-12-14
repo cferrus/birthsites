@@ -35,15 +35,17 @@ def points():
     return x, y, z
 
 
-def test_default_sun_is_30pc_above_the_plane():
+def test_default_sun_matches_nelemans_2001():
+    # Nelemans, Yungelson & Portegies Zwart (2001), A&A 375, 890, Sect. 4.1:
+    # R_sun = 8.5 kpc, z_sun = -30 pc.
     sun = Positions(0.0, 0.0, 0.0).sun_position.to_value(u.kpc)
-    np.testing.assert_allclose(sun, [0.0, R_SUN, 0.03])
+    np.testing.assert_allclose(sun, [0.0, R_SUN, -0.03])
 
 
-def test_galactic_centre_appears_just_below_b_zero():
-    # Seen from a Sun 30 pc above the plane, the centre sits slightly south.
+def test_galactic_centre_appears_just_above_b_zero():
+    # Seen from a Sun 30 pc below the plane, the centre sits slightly north.
     l, b, d = Positions(0.0, 0.0, 0.0).sky()
-    np.testing.assert_allclose(b.to_value(u.deg), -np.degrees(np.arctan(0.03 / R_SUN)))
+    np.testing.assert_allclose(b.to_value(u.deg), np.degrees(np.arctan(0.03 / R_SUN)))
     np.testing.assert_allclose(l.to_value(u.deg), 0.0)
 
 

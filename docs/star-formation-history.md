@@ -45,25 +45,27 @@ Currently, there are known issues with the tolerance when using per-bin arrays. 
 
 ## Choosing `method`
 
-All three methods are unbiased in mass. They differ in how they divvy up the systems across the birth-time bins.
+All three methods are unbiased in mass. They differ in how they divide the systems among the birth-time bins.
 
-- `mass_balanced` (default) gives each bin the exact number of systems, which will be the same no matter the seed, and spreads its members evenly through the mass range. 
-- `stratified` assigns the number of systems in each bin based on the CDF (rounding to the nearest whole number), then mass-agnostically chooses which systems go into the bins. If the mass of all systems in the population is the same, this hits the target for each bin in the cheapest way, computationally. 
-- `random` draws each system's bin independently, so bin counts vary from run to run. Use it for a truly random realization of the history. If you're going to upscale (where you have a % of all the systems and then multiply effects by a factor to align with real Galactic population), expect larger scatter artifacts than the Poisson distribution scatter for the whole population would yield.
+- `mass_balanced` (default) gives each bin the same number of systems as `stratified`, which is the same no matter the seed, and spreads its members evenly through the mass range.
+- `stratified` assigns the number of systems in each bin in proportion to the mass the history forms in it (rounding to the nearest whole number), then mass-agnostically chooses which systems go into the bins. If all systems in the population have the same mass, this hits the target for each bin.
+- `random` draws each system's bin independently, so bin counts vary from run to run. Use it for a truly random realization of the history. If you're going to upscale (simulate a fraction of the real systems and scale the results up to the whole Galaxy), expect larger scatter than the Poisson scatter of the real population.
 
 Below about one system per bin no method can match the targets, because a single binary outweighs a bin. Use wider bins for small populations.
 
 ## Warnings
 
-- `adaptive_grouping_sfh_sampling` is built under the assumption that your IMF is not dependent on time or metallicity. If the probability for your mass function has one of those dependencies, your case is not supported yet. Please continue to monitor this package, as this is expected to be handled in the future. 
+- `adaptive_grouping_sfh_sampling` is built under the assumption that the mass distribution of your systems (IMF, binary fraction, mass ratios and any selection you apply) does not depend on time or metallicity. If yours has one of those dependencies, your case is not supported yet. Support is planned for a future release.
 
-- If you need to chunk the population, use more systems per chunk to reduce error. If you have few systems, use `random` instead to minimize errors. Effects of too few systems when using `mass_balanced` or `stratified` can be found below:
+- If you need to split the population into chunks, use as few, large chunks as you can. With `mass_balanced` or `stratified`, each chunk is rounded separately and the errors add up, so they grow with the number of chunks. `random` is not affected by chunking but has its own Poisson scatter, so it only becomes the better choice past about 3.3√λ chunks, where λ is the typical number of systems per bin in the whole population. For the table below (λ ≈ 2,640) that is about 170 chunks, or fewer than about 290,000 systems per chunk. Effects of too many chunks:
 
 | Chunks | Systems per chunk | Largest per-bin error (systems) | Median per-bin error | Bins off by more than 1% | Systems in the wrong bin |
 |---|---|---|---|---|---|
 | 1 | 50,000,000 | 0.5 | 0.007% | 1 | 0.003% |
 | 10 | 5,000,000 | 5 | 0.07% | 8 | 0.03% |
 | 100 | 500,000 | 50 | 0.7% | 5,398 | 0.3% |
+| 170 | 294,117 | 85 | 1.3% | 7,794 | 0.6% |
 | 1,000 | 50,000 | 536 | 8% | 12,717 | 3.6% |
+| `random`, any | any | 330 | 1.2% | 7,800 | 0.6% |
 
-50,000,000 systems in equal chunks, 1 Myr bins (13,583 bins, about 2,640 systems expected per bin). `random` is not affected by chunking.
+50,000,000 systems in equal chunks, 1 Myr bins (13,583 bins, about 2,640 systems expected per bin). The `random` row is the mean of 20 runs. The 3.3√λ threshold compares the median per-bin error, and was measured for 5 × 10⁶ to 5 × 10⁸ systems and for 1 and 10 Myr bins. By the largest per-bin error instead, `random` only wins past about 670 chunks here.

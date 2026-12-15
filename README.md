@@ -31,14 +31,6 @@ cd birthsites
 pip install -e ".[dev]"
 ```
 
-## Further Documentation
-
-- [Conventions](docs/conventions.md): Information about the mutable and immutable conventions set in the package, such as timescale (Ex: kyr, Gyr, Myr) and rng.
-- [Model](docs/model.md): List of current and planned models that can be used in birthsites, and their important-to-know properties. 
-- [Plots](docs/plots.md): Plots of the star formation history and of sampled positions (sky maps, radial distributions, etc.)
-- [Positions](docs/positions.md): Guide to sampling positions in the Galaxy, reading them out in different frames and coordinate systems and more. 
-- [Star Formation History](docs/star-formation-history.md): Guide to assigning a birth time to a system. 
-
 ## Quick Start
 
 ```python
@@ -66,6 +58,15 @@ print(T[:3])
 print(l[:3], b[:3], d[:3])
 # [ -1.98933112   1.50788419 -16.89644321] deg [1.79683234 1.10654949 0.07120642] deg [ 7.7596584  16.13619692  9.53524793] kpc
 ```
+
+## Further Documentation
+
+- [Conventions](docs/conventions.md): Information about the mutable and immutable conventions set in the package, such as timescale (Ex: kyr, Gyr, Myr) and rng.
+- [Model](docs/model.md): List of current and planned models that can be used in birthsites, and their important-to-know properties. 
+- [Plots](docs/plots.md): Plots of the star formation history and of sampled positions (sky maps, radial distributions, etc.)
+- [Positions](docs/positions.md): Guide to sampling positions in the Galaxy, reading them out in different frames and coordinate systems and more. 
+- [Star Formation History](docs/star-formation-history.md): Guide to assigning a birth time to a system. 
+
 
 ## Citation
 

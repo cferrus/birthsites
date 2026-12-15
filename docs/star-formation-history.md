@@ -59,13 +59,13 @@ Below about one system per bin no method can match the targets, because a single
 
 - If you need to split the population into chunks, use as few, large chunks as you can. With `mass_balanced` or `stratified`, each chunk is rounded separately and the errors add up, so they grow with the number of chunks. `random` is not affected by chunking but has its own Poisson scatter, so past some number of chunks it becomes the better choice. For the table below, `random` has the smaller error in 2% of the bins at 50 chunks, about half of them at 170 chunks (fewer than about 290,000 systems per chunk), 77% at 320 and 87% at 600. The crossover grows with the square root of the population size: with 1 Myr bins it is about 50 chunks for 5 × 10⁶ systems, 170 for 5 × 10⁷ and 550 for 5 × 10⁸. Effects of too many chunks:
 
-| Chunks | Systems per chunk | Largest per-bin error (systems) | Median per-bin error | Bins off by more than 1% | Systems in the wrong bin |
-|---|---|---|---|---|---|
-| 1 | 50,000,000 | 0.5 | 0.007% | 1 | 0.003% |
-| 10 | 5,000,000 | 5 | 0.07% | 8 | 0.03% |
-| 100 | 500,000 | 50 | 0.7% | 5,398 | 0.3% |
-| 170 | 294,117 | 85 | 1.3% | 7,794 | 0.6% |
-| 1,000 | 50,000 | 536 | 8% | 12,717 | 3.6% |
-| `random`, any | any | 330 | 1.2% | 7,800 | 0.6% |
+| Chunks | Systems per chunk | Largest per-bin error (systems) | Bins off by more than 1% | Systems in the wrong bin |
+|---|---|---|---|---|
+| 1 | 50,000,000 | 0.5 | 1 | 0.003% |
+| 10 | 5,000,000 | 5 | 8 | 0.03% |
+| 100 | 500,000 | 50 | 5,398 | 0.3% |
+| 170 | 294,117 | 85 | 7,794 | 0.6% |
+| 1,000 | 50,000 | 536 | 12,717 | 3.6% |
+| `random`, any | any | 330 | 7,800 | 0.6% |
 
 50,000,000 systems in equal chunks, 1 Myr bins (13,583 bins, expecting from 18 to 9,537 systems each, following the SFR). The `random` row is the mean of 20 runs. By the largest per-bin error instead, `random` only wins past about 670 chunks here.

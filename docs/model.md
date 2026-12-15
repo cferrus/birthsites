@@ -22,6 +22,3 @@ The Galaxy's geometry comes from a model registry, `birthsites.sampling.MODELS`.
 
 - Values between table points are interpolated linearly in `T` and `R`, and the time grid is coarse at late times.
 
-## Validation
-
-The sampled radii match the model's radial distribution to better than 0.3% at every tabulated time. The sampled heights match the width of the `sech²` profile to four digits. The tests run on every pull request, on the oldest supported and the newest versions of Python and the dependencies.

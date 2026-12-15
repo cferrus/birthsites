@@ -7,8 +7,10 @@ type: software
 authors:
   - family-names: Ferrus
     given-names: C. Melize
+    orcid: "https://orcid.org/0000-0002-2842-2067"
   - family-names: Nelemans
     given-names: Gijs
+    orcid: "https://orcid.org/0000-0002-0752-2974"
 license: BSD-3-Clause
 version: 0.1.0
 date-released: "2026-12-15"

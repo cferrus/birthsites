@@ -71,8 +71,10 @@ print(l[:3], b[:3], d[:3])
 
 If you use birthsites, please cite it along with the papers its model comes from. GitHub's "Cite this repository" button gives the citation from `CITATION.cff`.
 
-- Boissier, S. & Prantzos, N. (1999), *MNRAS* **307**, 857. The star formation history model.
-- Nelemans, G., Yungelson, L. R. & Portegies Zwart, S. F. (2004), *MNRAS* **349**, 181. The tabulated history and Galactic model used here.
+- Boissier, S. & Prantzos, N. (1999), *MNRAS* **307**, 857, [doi:10.1046/j.1365-8711.1999.02699.x](https://doi.org/10.1046/j.1365-8711.1999.02699.x). The star formation history model.
+- Nelemans, G., Yungelson, L. R. & Portegies Zwart, S. F. (2004), *MNRAS* **349**, 181, [doi:10.1111/j.1365-2966.2004.07479.x](https://doi.org/10.1111/j.1365-2966.2004.07479.x). The tabulated history and Galactic model used here.
+- Nelemans, G., Yungelson, L. R., Portegies Zwart, S. F. & Verbunt, F. (2001), *A&A* **365**, 491, [doi:10.1051/0004-6361:20000147](https://doi.org/10.1051/0004-6361:20000147). The Galactic model Nelemans et al. (2004) refer to.
+- Nelemans, G., Yungelson, L. R. & Portegies Zwart, S. F. (2001), *A&A* **375**, 890, [doi:10.1051/0004-6361:20010683](https://doi.org/10.1051/0004-6361:20010683). The Sun's default position.
 
 ## Authors
 

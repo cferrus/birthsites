@@ -1,5 +1,7 @@
 # birthsites
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25253542.svg)](https://doi.org/10.5281/zenodo.25253542)
+
 Star formation history and birth positions for the Milky Way. Give a birth time `T` and get star formation rates or Galactic positions back, with `astropy` units.
 
 The model is the star formation history of Boissier & Prantzos (1999) as tabulated by Nelemans et al. (2004). It gives the star formation rate per unit area over Galactocentric radius and time, plus a bulge. birthsites provides several tools.
@@ -70,7 +72,7 @@ print(l[:3], b[:3], d[:3])
 
 ## Citation
 
-If you use birthsites, please cite it along with the papers its model comes from. GitHub's "Cite this repository" button gives the citation from `CITATION.cff`.
+If you use birthsites, please cite it ([doi:10.5281/zenodo.25253542](https://doi.org/10.5281/zenodo.25253542), or the DOI of the version you used) along with the papers its model comes from. GitHub's "Cite this repository" button gives the citation from `CITATION.cff`.
 
 - Boissier, S. & Prantzos, N. (1999), *MNRAS* **307**, 857, [doi:10.1046/j.1365-8711.1999.02699.x](https://doi.org/10.1046/j.1365-8711.1999.02699.x). The star formation history model.
 - Nelemans, G., Yungelson, L. R. & Portegies Zwart, S. F. (2004), *MNRAS* **349**, 181, [doi:10.1111/j.1365-2966.2004.07479.x](https://doi.org/10.1111/j.1365-2966.2004.07479.x). The tabulated history and Galactic model used here.

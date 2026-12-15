@@ -57,7 +57,7 @@ Below about one system per bin no method can match the targets, because a single
 
 - `adaptive_grouping_sfh_sampling` is built under the assumption that the mass distribution of your systems (IMF, binary fraction, mass ratios and any selection you apply) does not depend on time or metallicity. If yours has one of those dependencies, your case is not supported yet. Support is planned for a future release.
 
-- If you need to split the population into chunks, use as few, large chunks as you can. With `mass_balanced` or `stratified`, each chunk is rounded separately and the errors add up, so they grow with the number of chunks. `random` is not affected by chunking but has its own Poisson scatter, so it only becomes the better choice past about 3.3√λ chunks, where λ is the typical number of systems per bin in the whole population. For the table below (λ ≈ 2,640) that is about 170 chunks, or fewer than about 290,000 systems per chunk. Effects of too many chunks:
+- If you need to split the population into chunks, use as few, large chunks as you can. With `mass_balanced` or `stratified`, each chunk is rounded separately and the errors add up, so they grow with the number of chunks. `random` is not affected by chunking but has its own Poisson scatter, so past some number of chunks it becomes the better choice. For the table below, `random` has the smaller error in 2% of the bins at 50 chunks, about half of them at 170 chunks (fewer than about 290,000 systems per chunk), 77% at 320 and 87% at 600. The crossover grows with the square root of the population size: with 1 Myr bins it is about 50 chunks for 5 × 10⁶ systems, 170 for 5 × 10⁷ and 550 for 5 × 10⁸. Effects of too many chunks:
 
 | Chunks | Systems per chunk | Largest per-bin error (systems) | Median per-bin error | Bins off by more than 1% | Systems in the wrong bin |
 |---|---|---|---|---|---|
@@ -68,4 +68,4 @@ Below about one system per bin no method can match the targets, because a single
 | 1,000 | 50,000 | 536 | 8% | 12,717 | 3.6% |
 | `random`, any | any | 330 | 1.2% | 7,800 | 0.6% |
 
-50,000,000 systems in equal chunks, 1 Myr bins (13,583 bins, about 2,640 systems expected per bin). The `random` row is the mean of 20 runs. The 3.3√λ threshold compares the median per-bin error, and was measured for 5 × 10⁶ to 5 × 10⁸ systems and for 1 and 10 Myr bins. By the largest per-bin error instead, `random` only wins past about 670 chunks here.
+50,000,000 systems in equal chunks, 1 Myr bins (13,583 bins, expecting from 18 to 9,537 systems each, following the SFR). The `random` row is the mean of 20 runs. By the largest per-bin error instead, `random` only wins past about 670 chunks here.

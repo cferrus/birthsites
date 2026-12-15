@@ -52,7 +52,11 @@ plotter.summary(T=8000)
 
 ![Summary](images/summary.png)
 
-Other plots are `cumulative_mass`, `height_distribution`, `face_on`, `edge_on` and `distance_distribution`. Each draws on an `ax` you pass, or a new one, and returns it, so plots fit into your own figures. To plot one large sample several times, draw it once and pass it as `xyz=`.
+Other plots are `cumulative_mass`, `height_distribution`, `face_on`, `edge_on` and `distance_distribution`. Each draws on an `ax` you pass, or a new one, and returns it, so plots fit into your own figures.
+
+The plots that sample positions take `n`, the number of systems drawn (200,000 by default). The histograms and density maps take `bins`: a number for the histograms, the cells per axis for `face_on` and `edge_on` (300), and `(longitude, latitude)` cells for `sky_map` (`(360, 180)`). For example, `plotter.radial_distribution(T=8000, n=1_000_000, bins=200)`.
+
+To plot one large sample several times, draw it once and pass it as `xyz=`.
 
 ```python
 m1 = sampler.rng.uniform(0.2, 1.2, 100_000)    # primary masses in Msun
@@ -60,13 +64,18 @@ m2 = sampler.rng.uniform(0.2, 1.2, 100_000)    # secondary masses in Msun
 T_bin, _ = sampler.adaptive_grouping_sfh_sampling(m1, m2, dt_myr=10, verbose=False)
 T = sampler.bin_to_T(T_bin, 10 * u.Myr)
 xyz = sampler.sample_xyz(T)
-fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-plotter.face_on(xyz=xyz, ax=axes[0])
-plotter.edge_on(xyz=xyz, ax=axes[1])
+plotter.face_on(xyz=xyz)
 ```
 
-Face-on (left) is the Galaxy seen from above the disc, in x and y, with the Sun marked. Edge-on (right) is the Galaxy seen from the side, in x and z, drawn to the same scale: the thin band is the disc and the bulge is the bump at the centre.
+Face-on is the Galaxy seen from above the disc, in x and y, with the Sun marked:
 
-![Face-on and edge-on views](images/face_on_edge_on.png)
+![Face-on view](images/face_on.png)
 
-The images were made with `python docs/images/make_images.py`, which runs the examples above.
+```python
+fig, ax = plt.subplots(figsize=(12, 3))
+plotter.edge_on(xyz=xyz, ax=ax)
+```
+
+Edge-on is the Galaxy seen from the side, in x and z, drawn to the same scale as x. The thin band is the disc and the bump at the centre is the bulge:
+
+![Edge-on view](images/edge_on.png)

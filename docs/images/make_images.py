@@ -24,7 +24,8 @@ NAMES = [
     ["radial_distribution"],
     ["sky_map"],
     ["summary"],
-    ["face_on_edge_on"],
+    ["face_on"],
+    ["edge_on"],
 ]
 
 blocks = re.findall(r"^```python\n(.*?)^```", PAGE.read_text(), re.M | re.S)

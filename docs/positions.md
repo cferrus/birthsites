@@ -8,7 +8,7 @@ import astropy.units as u
 from birthsites import PositionSampler
 
 sampler = PositionSampler(rng=np.random.default_rng(42))
-T = sampler.rng.uniform(12, 13583, 100_000)
+T = sampler.rng.uniform(0, 13583, 100_000)
 
 pos = sampler.sample_positions(T)
 ```

@@ -38,7 +38,6 @@ dev = [
     "pytest>=7.0",
 ]
 
-
 [project.urls]
 Homepage = "https://github.com/cferrus/birthsites"
 Documentation = "https://github.com/cferrus/birthsites/tree/main/docs"

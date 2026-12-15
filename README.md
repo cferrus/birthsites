@@ -2,7 +2,7 @@
 
 Star formation history and birth positions for the Milky Way. Give a birth time `T` and get star formation rates or Galactic positions back, with `astropy` units.
 
-The model is the star formation history of Boissier & Prantzos (1999) as tabulated by Nelemans et al. (2004). It gives the star formation rate per unit area over Galactocentric radius and time, plus a bulge. birthsites provides three tools.
+The model is the star formation history of Boissier & Prantzos (1999) as tabulated by Nelemans et al. (2004). It gives the star formation rate per unit area over Galactocentric radius and time, plus a bulge. birthsites provides several tools.
 
 - Lookups of star formation rates and stellar mass formed
 - Age-assignment function that spreads a population of systems over the stellar history
@@ -33,13 +33,13 @@ pip install -e ".[dev]"
 
 ## Further Documentation
 
-- [Conventions](docs/conventions.md) | Information about the mutable and immutable conventions set in the package, such as timescale (Ex: kyr, Gyr, Myr) and rng.
-- [Model](docs/model.md) | List of current and planned models that can be used in birthsites, and their important-to-know properties. 
-- [Plots](docs/plots.md) | Guide to plotting mechanism and its variations
-- [Positions](docs/positions.md) | Guide to setting a different coordinate system than the default (Galactocentric Cartesian) for the galactic distribution. 
-- [Star Formation History](docs/star-formation-history.md) | Guide to assigning a stellar age to a celestial system. 
+- [Conventions](docs/conventions.md): Information about the mutable and immutable conventions set in the package, such as timescale (Ex: kyr, Gyr, Myr) and rng.
+- [Model](docs/model.md): List of current and planned models that can be used in birthsites, and their important-to-know properties. 
+- [Plots](docs/plots.md): Plots of the star formation history and of sampled positions (sky maps, radial distributions, etc.)
+- [Positions](docs/positions.md): Guide to sampling positions in the Galaxy, reading them out in different frames and coordinate systems and more. 
+- [Star Formation History](docs/star-formation-history.md): Guide to assigning a birth time to a system. 
 
-## Quick start
+## Quick Start
 
 ```python
 import numpy as np
@@ -66,7 +66,7 @@ print(R[:3], phi[:3], z[:3])
 # [0.12568976  -0.27937932  -0.11818813] kpc
 ```
 
-Every method accepts a single value or an array and returns an array, of length 1 for a single value.
+
 
 
 ## Citation

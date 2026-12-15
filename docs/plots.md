@@ -1,6 +1,6 @@
 # Plots
 
-The plots need `matplotlib`. See [Installation](README.md#install).
+The plots need `matplotlib`. See [Installation](.../README.md#install).
 
 ```python
 import numpy as np
@@ -20,7 +20,7 @@ plotter.summary(T=8000)               # four-panel overview
 Other plots are `cumulative_mass`, `height_distribution`, `face_on`, `edge_on` and `distance_distribution`. Each draws on an `ax` you pass, or a new one, and returns it, so plots fit into your own figures. To plot one large sample several times, draw it once and pass it as `xyz=`.
 
 ```python
-T = sampler.rng.uniform(12, 13583, 100_000)
+T = sampler.rng.uniform(0, 13583, 100_000)
 xyz = sampler.sample_xyz(T)
 fig, axes = plt.subplots(1, 2, figsize=(12, 5))
 plotter.face_on(xyz=xyz, ax=axes[0])

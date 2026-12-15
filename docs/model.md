@@ -11,7 +11,8 @@ The Galaxy's geometry comes from a model registry, `birthsites.sampling.MODELS`.
 
 `bulge_scale` is the `a` in `exp(-(r/a)²)`, not the Gaussian sigma. The sigma along each axis is `a / √2`, available as `sampler.bulge_sigma`.
 
-## Limitations
+## Model Features
+### nelemans04
 
 - The bulge is a simple spherical Gaussian with no bar.
 - Nothing is placed beyond 19 kpc, where the table ends.

@@ -43,6 +43,7 @@ pip install -e ".[dev]"
 
 ```python
 import numpy as np
+import astropy.units as u
 from birthsites import PositionSampler
 
 sampler = PositionSampler(rng=np.random.default_rng(42))
@@ -53,17 +54,17 @@ x, y, z = pos.cartesian()        # kpc
 print(x, y, z)
 # [0.9266472] kpc [-13.21754998] kpc [0.36894089] kpc
 
-# A million systems with random birth times
-T = sampler.rng.uniform(0, 13583, 1_000_000)
+# 100,000 binaries with birth times that follow the star formation history
+m1 = sampler.rng.uniform(0.2, 1.2, 100_000)    # primary masses in Msun
+m2 = sampler.rng.uniform(0.2, 1.2, 100_000)    # secondary masses in Msun
+T_bin, mass_per_bin = sampler.adaptive_grouping_sfh_sampling(m1, m2, dt_myr=10, verbose=False)
+T = sampler.bin_to_T(T_bin, 10 * u.Myr)        # Myr
 pos = sampler.sample_positions(T)
-l, b, d = pos.sky()              # deg, deg, kpc
-R, phi, z = pos.cylindrical()    # kpc, rad, kpc
+l, b, d = pos.sky()                            # deg, deg, kpc
+print(T[:3])
+# [3765.83173785 2195.48490427  575.12702504] Myr
 print(l[:3], b[:3], d[:3])
-# [-61.4003871  4.004737  12.0402332] deg [1.13130125  -1.65578794  -0.94679759] deg
-# [7.88556176  8.6305565  5.33697778] kpc
-print(R[:3], phi[:3], z[:3])
-# [8.38154681  0.61173142  3.46481646] kpc [0.59905359  -2.96762044  1.89786415] rad
-# [0.12568976  -0.27937932  -0.11818813] kpc
+# [ -1.98933112   1.50788419 -16.89644321] deg [1.79683234 1.10654949 0.07120642] deg [ 7.7596584  16.13619692  9.53524793] kpc
 ```
 
 ## Citation

@@ -14,8 +14,9 @@ The Galaxy's geometry comes from a model registry, `birthsites.sampling.MODELS`.
 ## Model Features
 ### nelemans04
 
-- The bulge is a simple spherical Gaussian with no bar.
-- Nothing is placed beyond 19 kpc, where the table ends.
+- Each system goes to the bulge or the disc in proportion to their star formation rates at `T`.
+- In the disc the radius follows `R Σ(R, T)` out to 19 kpc, where the table ends. The height follows `sech²(z / 200 pc)` and the azimuth is uniform.
+- The bulge is a spherical Gaussian with density `exp(-(r / 0.5 kpc)²)` and no bar.
 
 ### Tabulated star formation history
 

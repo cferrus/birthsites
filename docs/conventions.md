@@ -17,8 +17,10 @@ import astropy.units as u
 from birthsites import PositionSampler, SFHBase
 
 sampler = PositionSampler()
-sampler.age_at(13000)      # 583 Myr old
-sampler.T_from_age(583)    # born at T = 13000 Myr
+print(sampler.age_at(13000))      # age of a system born at T = 13000 Myr
+# 583.0 Myr
+print(sampler.T_from_age(583))    # birth time of a system 583 Myr old
+# 13000.0 Myr
 ```
 
 The tabulated star formation history has no disc star formation at `T = 0`, so a system placed in the disc at that time raises an error. For the range of `T` the history covers, and what happens outside it, see [Star formation history](star-formation-history.md#lookups). Other star formation histories exist and could be added in the future.
@@ -29,8 +31,10 @@ Choose the time unit once, when you create an object. Plain numbers for `T` are 
 
 ```python
 sfh = SFHBase(time_unit="Gyr")
-sfh.total_sfr(8.0)            # 8 Gyr after Galaxy formation
-sfh.total_sfr(8000 * u.Myr)   # the same
+print(sfh.total_sfr(8.0))            # 8 Gyr after Galaxy formation
+# [3.57107439e+09] solMass / Gyr
+print(sfh.total_sfr(8000 * u.Myr))   # the same
+# [3.57107439e+09] solMass / Gyr
 ```
 
 `time_unit` accepts `"yr"`, `"kyr"`, `"Myr"` (default), `"Gyr"` or any `astropy` time unit. Rates use it too, so a `"kyr"` object reports Msun/kyr. Masses are always in Msun and lengths in kpc. Plain numbers are read as kpc for radii and radians for azimuths.

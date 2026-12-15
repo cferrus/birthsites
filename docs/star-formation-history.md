@@ -10,11 +10,16 @@ from birthsites import SFHBase
 sfh = SFHBase()
 T = np.array([1000.0, 8000.0, 13000.0])
 
-sfh.sfr_disc(T, 8.0)       # disc SFR per unit area at R = 8 kpc
-sfh.total_sfr(T)           # total SFR, or pass "disc" or "bulge"
-sfh.bulge_fraction(T)      # bulge share of the total SFR
-sfh.cumulative_mass(T)     # stellar mass formed up to T
-sfh.disc_norm(T)           # disc volume normalisation, scale height 200 pc by default
+print(sfh.sfr_disc(T, 8.0))       # disc SFR per unit area at R = 8 kpc
+# [1536.14342857 4958.95829735 3381.9866381 ] solMass / (Myr kpc2)
+print(sfh.total_sfr(T))           # total SFR, or pass "disc" or "bulge"
+# [15559981.42857143  3571074.38679827  1992921.36423841] solMass / Myr
+print(sfh.bulge_fraction(T))      # bulge share of the total SFR
+# [0.42796434 0.13360807 0.09504274]
+print(sfh.cumulative_mass(T))     # stellar mass formed up to T
+# [1.28383758e+10 6.72906620e+10 8.05238233e+10] solMass
+print(sfh.disc_norm(T))           # disc volume normalisation, scale height 200 pc by default
+# [602636.151527   201464.41487036 116976.0477327 ] kpc solMass / Myr
 ```
 
 `T` outside 0 to 13583 Myr is clipped to the nearest end. Pass `clip=False` when creating the object to raise an error instead.
@@ -28,6 +33,8 @@ m1 = np.full(100_000, 0.6)    # primary masses in Msun
 m2 = np.full(100_000, 0.6)    # secondary masses in Msun
 T_bin, mass_per_bin = sfh.adaptive_grouping_sfh_sampling(m1, m2, dt_myr=10, verbose=False)
 T = sfh.bin_to_T(T_bin, 10 * u.Myr)    # time at the middle of each system's bin
+print(T[:3])
+# [1605.35456554  745.16458027 2845.62849779] Myr
 ```
 
 The bins cover the whole history, with their width adjusted slightly so they fit exactly. `bin_masses(dt)` gives the stellar mass formed in each bin.

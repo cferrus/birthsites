@@ -2,6 +2,8 @@
 
 The plots need `matplotlib`. See [Installation](../README.md#install).
 
+The plots that sample positions take `n`, the number of systems drawn (200,000 by default). The histograms and density maps take `bins`: a number for the histograms, the cells per axis for `face_on` and `edge_on` (300), and `(longitude, latitude)` cells for `sky_map` (`(360, 180)`). For example, `plotter.radial_distribution(T=8000, n=1_000_000, bins=200)`.
+
 ```python
 import numpy as np
 import astropy.units as u
@@ -53,8 +55,6 @@ plotter.summary(T=8000)
 ![Summary](images/summary.png)
 
 Other plots are `cumulative_mass`, `height_distribution`, `face_on`, `edge_on` and `distance_distribution`. Each draws on an `ax` you pass, or a new one, and returns it, so plots fit into your own figures.
-
-The plots that sample positions take `n`, the number of systems drawn (200,000 by default). The histograms and density maps take `bins`: a number for the histograms, the cells per axis for `face_on` and `edge_on` (300), and `(longitude, latitude)` cells for `sky_map` (`(360, 180)`). For example, `plotter.radial_distribution(T=8000, n=1_000_000, bins=200)`.
 
 To plot one large sample several times, draw it once and pass it as `xyz=`.
 

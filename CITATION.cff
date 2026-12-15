@@ -10,6 +10,8 @@ authors:
   - family-names: Nelemans
     given-names: Gijs
 license: BSD-3-Clause
+version: 0.1.0
+date-released: "2026-12-15"
 repository-code: "https://github.com/cferrus/birthsites"
 references:
   - type: article

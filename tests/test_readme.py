@@ -12,9 +12,12 @@ NUMBER = re.compile(r"[-+]?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?")
 
 
 def quick_start_block():
-    """Return the first ```python block under the "## Quick start" heading."""
+    """Return the first ```python block under the Quick start heading."""
     text = README.read_text(encoding="utf-8")
-    section = text.split("## Quick start", 1)[1]
+    # Match the heading in any capitalisation, e.g. "Quick start" or "Quick Start".
+    heading = re.search(r"^## quick start\s*$", text, re.IGNORECASE | re.MULTILINE)
+    assert heading, "No '## Quick start' heading in the README."
+    section = text[heading.end():]
     return section.split("```python\n", 1)[1].split("```", 1)[0]
 
 

@@ -5,9 +5,9 @@ Star formation history and birth positions for the Milky Way. Give a birth time 
 The model is the star formation history of Boissier & Prantzos (1999) as tabulated by Nelemans et al. (2004). It gives the star formation rate per unit area over Galactocentric radius and time, plus a bulge. birthsites provides several tools.
 
 - Lookups of star formation rates and stellar mass formed
-- Age-assignment function that spreads a population of systems over the stellar history
+- Birth-time assignment function that spreads a population of systems over the star formation history
 - Positional sampler that places each system in the Galaxy
-- Plotting mechanism for different frameworks of interest (sky maps, radial distribution, etc.)
+- Plotting tools for the star formation history and sampled positions (sky maps, radial distribution, etc.)
 
 ## Install
 
@@ -65,9 +65,6 @@ print(R[:3], phi[:3], z[:3])
 # [8.38154681  0.61173142  3.46481646] kpc [0.59905359  -2.96762044  1.89786415] rad
 # [0.12568976  -0.27937932  -0.11818813] kpc
 ```
-
-
-
 
 ## Citation
 

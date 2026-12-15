@@ -34,7 +34,7 @@ The bins cover the whole history, with their width adjusted slightly so they fit
 
 With `verbose=True` the function reports bins whose mass misses its target by more than `tolerance`. At 1 Myr bins most bins hold only a few systems, so most are flagged whatever the tolerance. Use wider bins before relying on the report.
 
-Currently, there are known issues with the tolerance when using per-bin arrays. Please see here for more information:  https://github.com/cferrus/birthsites/issues/10
+Currently, there are known issues with the tolerance when using per-bin arrays. See [issue #10](https://github.com/cferrus/birthsites/issues/10) for details.
 
 ## Choosing `method`
 

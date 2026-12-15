@@ -16,6 +16,9 @@ The Galaxy's geometry comes from a model registry, `birthsites.sampling.MODELS`.
 
 - The bulge is a simple spherical Gaussian with no bar.
 - Nothing is placed beyond 19 kpc, where the table ends.
+
+### Tabulated star formation history
+
 - Values between table points are interpolated linearly in `T` and `R`, and the time grid is coarse at late times.
 
 ## Validation

@@ -1,6 +1,6 @@
 # Plots
 
-The plots need `matplotlib`. See [Installation](.../README.md#install).
+The plots need `matplotlib`. See [Installation](../README.md#install).
 
 ```python
 import numpy as np

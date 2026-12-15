@@ -21,7 +21,7 @@ sampler.age_at(13000)      # 583 Myr old
 sampler.T_from_age(583)    # born at T = 13000 Myr
 ```
 
-In the currently used models, no disc stars form at `T = 0`, so a system placed in the disc at that time raises an error. Additionally, anything outside of the ranges [0,13583] will be clipped. Other SFHs exist and could be added in the future. 
+The tabulated star formation history has no disc star formation at `T = 0`, so a system placed in the disc at that time raises an error. For the range of `T` the history covers, and what happens outside it, see [Star formation history](star-formation-history.md#lookups). Other star formation histories exist and could be added in the future.
 
 ## Units
 

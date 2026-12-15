@@ -38,33 +38,3 @@ references:
     start: 857
     year: 1999
     doi: "10.1046/j.1365-8711.1999.02699.x"
-  - type: article
-    authors:
-      - family-names: Nelemans
-        given-names: Gijs
-      - family-names: Yungelson
-        given-names: Lev R.
-      - family-names: Portegies Zwart
-        given-names: Simon F.
-      - family-names: Verbunt
-        given-names: Frank
-    title: "Population synthesis for double white dwarfs. I. Close detached systems"
-    journal: "Astronomy & Astrophysics"
-    volume: 365
-    start: 491
-    year: 2001
-    doi: "10.1051/0004-6361:20000147"
-  - type: article
-    authors:
-      - family-names: Nelemans
-        given-names: Gijs
-      - family-names: Yungelson
-        given-names: Lev R.
-      - family-names: Portegies Zwart
-        given-names: Simon F.
-    title: "The gravitational wave signal from the Galactic disk population of binaries containing two compact objects"
-    journal: "Astronomy & Astrophysics"
-    volume: 375
-    start: 890
-    year: 2001
-    doi: "10.1051/0004-6361:20010683"

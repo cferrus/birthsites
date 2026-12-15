@@ -65,10 +65,13 @@ SYSTEMS = ("cartesian", "cylindrical", "spherical")
 
 # Rejection envelope for p(R | t) ~ R * Sigma(R, t): the per-node maximum of
 # R*Sigma, in Msun/Myr/kpc. Sigma is linear in t between nodes, and the maximum
-# of a blend never exceeds the blend of the maxima, so this envelope is valid
-# everywhere with no fudge factor. Kept as bare floats because it is compared
-# against bare interpolator output inside the rejection loop. Acceptance runs
-# ~12% in the early Galaxy to ~49% today.
+# of a blend never exceeds the blend of the maxima, so blending the per-node
+# maxima in t needs no fudge factor. The maximum at each node is taken on a
+# 20001-point grid in R (spacing about 1 pc), which can fall short of the true
+# maximum of R*Sigma by up to about 2 parts per million. Kept as bare floats
+# because it is compared against bare interpolator output inside the rejection
+# loop. Mean acceptance, computed from the table, runs from about 11% in the
+# early Galaxy to 49% today.
 _R_GRID = np.linspace(0.0, _R_MAX, 20001)
 RSIGMA_MAX = np.array([
     (_R_GRID * np.interp(_R_GRID, _R_NODES, _SFR_DISC[i])).max()
@@ -486,8 +489,8 @@ class PositionSampler(SFHBase):
     def sample_radius(self, T) -> u.Quantity:
         """Draw disc R in kpc from p(R | T) ~ R * SFR(R, T) by rejection.
 
-        Acceptance runs ~12% in the early Galaxy to ~49% today, so this draws
-        roughly 2-8 times ``len(T)`` candidates internally. It is the most
+        Mean acceptance runs from about 11% in the early Galaxy to 49% today,
+        so this draws about 2 to 9 times ``len(T)`` candidates. It is the most
         expensive part of a large population draw; supplying ``R`` to
         :meth:`sample_positions` skips it entirely.
         """
@@ -500,7 +503,7 @@ class PositionSampler(SFHBase):
         ``z = hz * arctanh(2u - 1)``. Sign falls out of the draw rather than
         being applied afterwards. The clip guards ``arctanh(+-1) = +-inf``,
         which ``uniform`` can reach at its low end; it caps ``|z|`` at 17.6
-        scale heights, beyond which the profile carries ~5e-16 of its mass.
+        scale heights. Each tail beyond that holds about 5e-16 of the mass.
         """
         u_draw = self.rng.uniform(-1.0, 1.0, n)
         np.clip(u_draw, -1.0 + 1e-15, 1.0 - 1e-15, out=u_draw)

@@ -11,8 +11,8 @@ requires-python = ">=3.10"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [
-    { name = "Gijs Nelemans" },
     { name = "C. Melize Ferrus" },
+    { name = "Gijs Nelemans" },
 ]
 keywords = [
     "astronomy", "astrophysics", "milky-way", "star-formation",
@@ -40,6 +40,7 @@ dev = [
 
 [project.urls]
 Homepage = "https://github.com/cferrus/birthsites"
+Documentation = "https://github.com/cferrus/birthsites/tree/main/docs"
 Issues = "https://github.com/cferrus/birthsites/issues"
 
 [tool.pytest.ini_options]

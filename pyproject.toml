@@ -37,7 +37,7 @@ dev = [
     "birthsites[plotting]",
     "pytest>=7.0",
 ]
-docs = ["mkdocs-material>=9.5"]
+
 
 [project.urls]
 Homepage = "https://github.com/cferrus/birthsites"

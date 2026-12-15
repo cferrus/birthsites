@@ -153,9 +153,8 @@ class SFHBase:
     to Myr. Set it once at construction and pass your values as they are:
     ``time_unit="Gyr"`` makes the present day ``13.583``, ``time_unit="yr"``
     makes it ``1.3583e10``. Internals always work in Myr, matching the
-    tabulated grid. This governs ``T`` only: tabulated grid. Rates follow 
-    ``time_unit`` too — a kyr instance reports Msun/kyr — while masses stay in 
-    Msun and lengths in kpc.
+    tabulated grid. Rates follow ``time_unit`` too, so a kyr instance reports
+    Msun/kyr. Masses stay in Msun and lengths in kpc.
 
     **Units.** Every public method returns an ``astropy`` Quantity. Inputs may
     be plain numbers, read in ``time_unit`` for times and kpc for radii, or
@@ -163,8 +162,8 @@ class SFHBase:
     ``time_unit`` is ignored for that call. Use ``.to_value(unit)`` to get a
     bare array back.
 
-    Every public method accepts a scalar or array-like ``T`` and returns a
-    1-D array of ``len(T)``. There is no disc star formation at Galaxy
+    Every method that takes ``T`` accepts a scalar or array-like ``T`` and
+    returns a 1-D array of ``len(T)``. There is no disc star formation at Galaxy
     formation, so sampling methods raise at that end of the range.
 
     Parameters
@@ -435,10 +434,11 @@ class SFHBase:
         see ``method`` for how they differ.
 
         Args:
-            primary_array, secondary_array: system mass components (combined as
-                primary_array + secondary_array, used here only for per-bin mass
-                bookkeeping, NOT for assignment). Must both be the same length.
-                Read in Msun unless they carry their own units.
+            primary_array, secondary_array: system mass components, combined
+                as primary_array + secondary_array. Used for the per-bin mass
+                report and, with method='mass_balanced', to rank the systems
+                by mass. Must both be the same length. Read in Msun unless
+                they carry their own units.
             verbose: print per-bin mass mismatch summary. Default, True
             tolerance: threshold for the mismatch report, interpreted by value:
                 None      -> 1% of each bin's target mass
@@ -453,28 +453,23 @@ class SFHBase:
             dt_myr: bin width, in Myr regardless of time_unit. A Quantity is
                 honoured as given. Nudged so the bins tile the history
                 exactly; see bin_masses.
-            method: how systems are assigned to bins. All three are
-                mass-unbiased -- none of them correlates mass with birth time
-                -- and they differ only in how much sampling scatter is left
-                in the per-bin mass:
-                'mass_balanced' -> exact per-bin counts by largest remainder,
-                    and each bin's members spread evenly through the mass
-                    ranking with a random phase. Every bin sees the
-                    population's own mass distribution, so both the occupancy
-                    fluctuation and the membership lottery go. The default:
-                    most accurate at every population size, by ~90x at 5e7
-                    systems. Costs an extra sort -- about 3x the time and 1.7x
-                    the peak memory of 'random', which is 15 s and 3.6 GB at
-                    5e7 systems.
-                'stratified'    -> exact per-bin counts, membership by uniform
-                    shuffle. Removes the occupancy fluctuation only; roughly
-                    2-3x less per-bin mass error than 'random', and the
-                    cheapest of the three.
+            method: how systems are assigned to bins. In every method a
+                bin's expected share of systems is proportional to the mass
+                the SFH forms in it, and no method makes a system's birth time
+                depend on its mass:
+                'mass_balanced' -> (default) per-bin counts as for
+                    'stratified'. The systems are then ranked by mass and each
+                    bin's members are spread evenly through that ranking, with
+                    a random phase per bin, so every bin gets the population's
+                    own spread of masses. Needs one extra sort.
+                'stratified'    -> per-bin counts fixed by largest remainder
+                    (the nearest whole numbers to the expected counts that sum
+                    to the population size), then filled by a uniform shuffle.
+                    Mass is not used.
                 'random'        -> independent inverse-CDF draw per system.
-                    Bin occupancies fluctuate multinomially, so per-bin mass
-                    scatters as 1/sqrt(systems per bin). Use it when you want a
-                    genuine stochastic realisation of the SFH rather than a
-                    representation of it.
+                    Bin counts fluctuate multinomially from run to run. Mass
+                    is not used. Use it for a random realisation of the SFH
+                    rather than a representation of it.
 
                 The floor on all of them is discreteness: with fewer systems
                 than bins no assignment can match a bin target closely, since

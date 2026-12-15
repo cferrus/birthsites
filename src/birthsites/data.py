@@ -61,7 +61,8 @@ SFR_tot_int = np.array([
 # factor baked in -- Nelemans' original code restores it as `1.1e9 * SFR_max`,
 # the 1.1 being a 10% safety cushion on the rejection envelope. With SFR_disc
 # in Msun/Myr/kpc^2 the matching factor is 1e12. sampling.RSIGMA_MAX recomputes
-# this from SFR_disc directly and is exact, so nothing needs the cushion.
+# this from SFR_disc on a fine grid instead and needs no cushion (see the
+# comment there for how close it is).
 SFR_max = np.array([
     0., 2.870e-08, 7.048e-08, 2.478e-07, 5.624e-07, 5.529e-07, 5.147e-07,
     4.249e-07, 3.281e-07, 2.122e-07, 1.581e-07, 1.098e-07, 7.301e-08,

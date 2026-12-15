@@ -6,6 +6,7 @@ import astropy.units as u
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
+from matplotlib.ticker import FuncFormatter
 from scipy.integrate import trapezoid
 
 from .core import U_LENGTH
@@ -19,6 +20,14 @@ from .sampling import PositionSampler, R_SUN
 # names.
 _R_MAX = float(R_MAX.to_value(U_LENGTH))
 _R_SUN = float(R_SUN.to_value(U_LENGTH))
+
+# Colour-blind-safe colours (Okabe & Ito 2008) and line styles for the SFR
+# components, so the curves stay distinguishable without colour too.
+_COMPONENT_STYLE = {
+    "total": {"color": "#0072B2", "linestyle": "-"},
+    "disc": {"color": "#E69F00", "linestyle": "--"},
+    "bulge": {"color": "#009E73", "linestyle": ":"},
+}
 
 
 class SFHPlotter:
@@ -141,6 +150,22 @@ class SFHPlotter:
     def _sfr_label(self, unit) -> str:
         return f"SFR [{unit.to_string('latex_inline')}]"
 
+    @staticmethod
+    def _label_y_with_scale(ax, ymax, name, unit):
+        """Put the y axis's power of ten in its label.
+
+        Matplotlib otherwise prints it as offset text above the axis, where it
+        collides with the stellar-age axis on top.
+        """
+        unit_text = unit.to_string("latex_inline")
+        exp = int(np.floor(np.log10(ymax))) if ymax > 0 else 0
+        if abs(exp) < 3:
+            ax.set_ylabel(f"{name} [{unit_text}]")
+            return
+        scale = 10.0 ** exp
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / scale:g}"))
+        ax.set_ylabel(f"{name} [$10^{{{exp}}}$ {unit_text}]")
+
     # -- the tables themselves --------------------------------------------
 
     def sfr_map(self, ax=None, n_t=400, n_r=400, log_color=True,
@@ -175,15 +200,18 @@ class SFHPlotter:
         """Total SFR against time for the requested components."""
         ax = self._ax(ax)
         t = self._T_grid(1000)
+        ymax = 0.0
         for name in components:
-            ax.plot(t, self.model.total_sfr(t, name).value, label=name, **kw)
+            y = self.model.total_sfr(t, name).value
+            ymax = max(ymax, float(np.max(y)))
+            ax.plot(t, y, label=name, **{**_COMPONENT_STYLE.get(name, {}), **kw})
         # The tabulated time nodes, converted from Myr into the model's unit,
         # so the markers land on the curve rather than on raw Myr values.
         nodes = self.model.from_myr(SFR_t).value
         ax.scatter(nodes, self.model.total_sfr(nodes).value, s=12, zorder=3,
                    color="k", label="table nodes")
         ax.set_xlabel(self.model.T_label)
-        ax.set_ylabel(self._sfr_label(self.model.unit_sfr))
+        self._label_y_with_scale(ax, ymax, "SFR", self.model.unit_sfr)
         ax.legend()
         if age_axis:
             self._add_age_axis(ax)
@@ -193,10 +221,11 @@ class SFHPlotter:
         """Stellar mass formed up to T."""
         ax = self._ax(ax)
         t = self._T_grid(1000)
-        ax.plot(t, self.model.cumulative_mass(t).value, **kw)
+        y = self.model.cumulative_mass(t).value
+        ax.plot(t, y, **kw)
         ax.set_xlabel(self.model.T_label)
-        ax.set_ylabel(r"$M_\star$ formed ["
-                      + self.model.unit_mass.to_string("latex_inline") + "]")
+        self._label_y_with_scale(ax, float(np.max(y)), r"$M_\star$ formed",
+                                 self.model.unit_mass)
         if age_axis:
             self._add_age_axis(ax)
         return ax
@@ -312,17 +341,23 @@ class SFHPlotter:
         norm = (LogNorm(vmin=max(counts.min(), 1.0), vmax=counts.max())
                 if log_color else None)
         mesh = ax.pcolormesh(le, be, counts.T, norm=norm, shading="auto", **kw)
-        ax.figure.colorbar(mesh, ax=ax, orientation="horizontal", pad=0.05,
+        ax.figure.colorbar(mesh, ax=ax, orientation="horizontal", pad=0.12,
                            label="systems / cell")
 
+        # Mollweide draws longitude labels on the equator, on top of the
+        # Galactic plane. Use fewer of them, small, on a light background, so
+        # they stay readable over the data.
+        ticks = np.deg2rad([-120, -60, 0, 60, 120])
+        ax.set_xticks(ticks)
         if galactic_orientation:
-            ticks = np.deg2rad([-150, -120, -90, -60, -30, 0,
-                                30, 60, 90, 120, 150])
-            ax.set_xticks(ticks)
             ax.set_xticklabels([f"{int(round(np.rad2deg(-t))) % 360}°"
                                 for t in ticks])
-            ax.set_xlabel("Galactic longitude $l$")
-            ax.set_ylabel("Galactic latitude $b$")
+        for label in ax.get_xticklabels():
+            label.set_fontsize("small")
+            label.set_bbox({"facecolor": "white", "alpha": 0.7,
+                            "edgecolor": "none", "pad": 1})
+        ax.set_xlabel("Galactic longitude $l$", labelpad=8)
+        ax.set_ylabel("Galactic latitude $b$")
 
         ax.grid(True, alpha=0.3)
         return ax

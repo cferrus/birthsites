@@ -18,12 +18,18 @@ import matplotlib.pyplot as plt  # noqa: E402
 PAGE = Path("docs/plots.md")
 OUT = Path("docs/images")
 NAMES = [
-    ["sfr_map", "total_sfr", "radial_distribution", "sky_map", "summary"],
+    [],                                  # imports and set-up: no figure
+    ["sfr_map"],
+    ["total_sfr"],
+    ["radial_distribution"],
+    ["sky_map"],
+    ["summary"],
     ["face_on_edge_on"],
 ]
 
 blocks = re.findall(r"^```python\n(.*?)^```", PAGE.read_text(), re.M | re.S)
 namespace = {}
+assert len(blocks) == len(NAMES), (len(blocks), len(NAMES))
 for code, names in zip(blocks, NAMES):
     exec(compile(code, str(PAGE), "exec"), namespace)
     figures = [plt.figure(n) for n in plt.get_fignums()]

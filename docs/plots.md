@@ -10,31 +10,45 @@ from birthsites import PositionSampler, SFHPlotter
 
 sampler = PositionSampler(rng=np.random.default_rng(42))
 plotter = SFHPlotter(sampler)
-
-plotter.sfr_map()                     # SFR per unit area over T and R
-plotter.total_sfr()                   # SFR against T, by component
-plotter.radial_distribution(T=8000)   # sampled radii against the model
-plotter.sky_map(T=8000)               # l and b on a Mollweide map
-plotter.summary(T=8000)               # four-panel overview
 ```
 
 Star formation rate per unit area against birth time `T` and radius `R`:
+
+```python
+plotter.sfr_map()
+```
 
 ![SFR map](images/sfr_map.png)
 
 Total, disc and bulge star formation rate against `T`. The dots are the table's nodes:
 
+```python
+plotter.total_sfr()
+```
+
 ![Total SFR](images/total_sfr.png)
 
 Radii sampled for systems born at `T = 8000` Myr (histogram) against the model's distribution (line):
 
+```python
+plotter.radial_distribution(T=8000)
+```
+
 ![Radial distribution](images/radial_distribution.png)
 
-Sky positions of systems born at `T = 8000` Myr, in Galactic coordinates:
+Sky positions of systems born at `T = 8000` Myr, in Galactic coordinates on a Mollweide map:
+
+```python
+plotter.sky_map(T=8000)
+```
 
 ![Sky map](images/sky_map.png)
 
-The four-panel overview: face-on and edge-on views, the radial distribution and the distance from the Sun:
+A four-panel overview: face-on and edge-on views, the radial distribution and the distance from the Sun:
+
+```python
+plotter.summary(T=8000)
+```
 
 ![Summary](images/summary.png)
 
